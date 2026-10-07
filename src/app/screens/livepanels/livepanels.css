@@ -1,0 +1,132 @@
+/* LIVE_PANELS.md §2 — Open Book (chips, sheet, HUD strip, briefing dialog), follow-up chart,
+   tests & results, presentation SOAP reference and the team / nursing brief.
+   Tokens only (design/tokens.css); dp → CSS px. Tap targets keep the shared 48px hit areas
+   (IconButton / TextButton / chip), so the 28dp ✕, the 32dp speakers and the 11sp text buttons
+   stay reachable (§8). */
+
+.lp-row { display: flex; align-items: center; gap: 8px; }
+.lp-row--top { align-items: flex-start; }
+.lp-row--gap4 { gap: 4px; }
+.lp-row--gap6 { gap: 6px; }
+.lp-row--gap10 { gap: 10px; }
+.lp-row--gap12 { gap: 12px; }
+.lp-row--end { justify-content: flex-end; }
+.lp-full { width: 100%; box-sizing: border-box; }
+.lp-grow { flex: 1; min-width: 0; }
+.lp-stack { display: flex; flex-direction: column; }
+.lp-stack--2 { gap: 2px; }
+.lp-stack--3 { gap: 3px; }
+.lp-stack--4 { gap: 4px; }
+.lp-stack--6 { gap: 6px; }
+.lp-stack--7 { gap: 7px; }
+.lp-stack--10 { gap: 10px; }
+.lp-stack--12 { gap: 12px; }
+.lp-bold { font-weight: 700; }
+.lp-semibold { font-weight: 600; }
+.lp-medium { font-weight: 500; }
+.lp-muted { color: var(--color-on-surface-variant); }
+.lp-primary { color: var(--color-primary); }
+.lp-error { color: var(--color-error); }
+.lp-on-surface { color: var(--color-on-surface); }
+.lp-text-11 { font-size: 0.6875rem; }
+.lp-sheet p, .lp-sheet h2, .lp-sheet h3, .lp-dialog p, .lp-pre p, .lp-pre h1 { margin: 0; }
+
+/* §2.1 / §2.2 composer chips: label 11sp secondary, 16dp secondary icon */
+.lp-chip, .lp-chip .md-chip__container { color: var(--color-secondary); }
+.lp-chip .md-chip__label { font-size: 0.6875rem; }
+.lp-chip .md-chip__lead { color: var(--color-secondary); width: 16px; height: 16px; }
+
+/* §2.3 Open Book sheet: horizontal 20, bottom 32 (the sheet adds the safe-area inset), 12 gap */
+.lp-openbook { display: flex; flex-direction: column; gap: 12px; padding: 0 20px 32px; }
+.lp-secondary-icon { color: var(--color-secondary); }
+.lp-note-previous { border-radius: 12px; padding: 12px; background: var(--color-tertiary-container); color: var(--color-on-tertiary-container); }
+.lp-candidate { border-radius: 12px; padding: 12px; background: color-mix(in srgb, var(--color-surface-variant) 50%, transparent); }
+.lp-diagnosis { border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 4px; background: var(--color-secondary-container); color: var(--color-on-secondary-container); }
+.lp-diagnosis--dialog { padding: 12px; }
+.lp-red-flags { border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px; background: var(--color-error-container); color: var(--color-on-error-container); }
+.lp-spacer-4 { height: 4px; }
+.lp-divider { padding: 4px 0; }
+
+/* §2.4 LevelHeader: 20dp secondary circle, 11sp bold onSecondary number */
+.lp-level-badge {
+  width: 20px; height: 20px; border-radius: 10px; flex: none; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--color-secondary); color: var(--color-on-secondary); font-size: 0.6875rem; font-weight: 700; line-height: 1;
+}
+
+/* §2.5 MustAskRow: surfaceVariant @ 60% (open) / 30% (met) */
+.lp-ask { border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px; background: color-mix(in srgb, var(--color-surface-variant) 60%, transparent); }
+.lp-ask--met { background: color-mix(in srgb, var(--color-surface-variant) 30%, transparent); }
+.lp-ask__objective { color: var(--color-on-surface); }
+.lp-ask--met .lp-ask__objective { text-decoration: line-through; color: var(--color-on-surface-variant); }
+.lp-icon-primary { color: var(--color-primary); }
+.lp-icon-muted { color: var(--color-on-surface-variant); }
+.lp-say { color: var(--color-primary); font-weight: 500; }
+
+/* §2.6 / §2.7 closing ladder */
+.lp-closing-emoji { font-size: 1rem; }
+.lp-move { border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 6px; background: color-mix(in srgb, var(--color-surface-variant) 50%, transparent); }
+.lp-move-badge {
+  width: 18px; height: 18px; border-radius: 9px; flex: none; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--color-tertiary); color: var(--color-on-tertiary); font-size: 0.625rem; font-weight: 700; line-height: 1;
+}
+.lp-chart-note { border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 2px; background: color-mix(in srgb, var(--color-error-container) 35%, transparent); }
+
+/* §2.8 HUD strip: 10dp radius, secondaryContainer @ 70% (tertiaryContainer when all asked) */
+.lp-hud {
+  display: flex; align-items: center; width: 100%; box-sizing: border-box; border-radius: 10px;
+  background: color-mix(in srgb, var(--color-secondary-container) 70%, transparent); color: var(--color-on-surface);
+}
+.lp-hud--done { background: var(--color-tertiary-container); }
+.lp-hud__body {
+  all: unset; box-sizing: border-box; flex: 1; min-width: 0; min-height: 48px; cursor: pointer;
+  display: flex; align-items: center; gap: 6px; padding: 6px 0 6px 10px;
+}
+.lp-hud__body:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; border-radius: 10px; }
+.lp-hud__text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-on-surface); }
+.lp-hud__close { margin-right: 2px; }
+
+/* §2.9 briefing dialog */
+.lp-dialog { display: flex; flex-direction: column; gap: 12px; }
+.lp-dialog--preview { gap: 10px; }
+.lp-sample { border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px; background: color-mix(in srgb, var(--color-surface-variant) 60%, transparent); }
+
+/* §2.11-§2.14 follow-up chart */
+.lp-chart-sheet { display: flex; flex-direction: column; gap: 12px; padding: 0 16px 32px; }
+.lp-cards { display: flex; flex-direction: column; gap: 12px; }
+.lp-card-pad { padding: 16px; display: flex; flex-direction: column; }
+.lp-bullet { color: var(--color-primary); }
+.lp-type-chip { align-self: flex-start; }
+
+/* §2.15 pre-encounter results */
+.lp-pre { display: flex; flex-direction: column; min-height: 100%; height: 100%; }
+.lp-pre__header { display: flex; align-items: center; padding: calc(8px + env(safe-area-inset-top)) 8px 8px; background: var(--color-primary); color: var(--palette-light-surface); }
+.lp-pre__eyebrow { color: color-mix(in srgb, var(--palette-light-surface) 78%, transparent); }
+.lp-pre__body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.lp-pre__start { padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); }
+
+/* §2.16-§2.19 tests & results */
+.lp-results-sheet { display: flex; flex-direction: column; gap: 12px; padding: 0 16px 16px; }
+.lp-spacer-16 { height: 16px; }
+.lp-tint-card { background: color-mix(in srgb, var(--color-surface-variant) 42%, transparent); border-radius: 12px; }
+.lp-order-row { display: flex; align-items: center; gap: 12px; padding: 8px 12px; }
+.lp-prompt { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; padding: 9px 16px; background: var(--color-tertiary-container); color: var(--color-on-tertiary-container); }
+.lp-prompt__title { color: color-mix(in srgb, var(--color-on-tertiary-container) 80%, transparent); }
+.lp-table { padding: 8px 12px; display: flex; flex-direction: column; }
+.lp-table__row { display: flex; gap: 8px; width: 100%; }
+.lp-table__test { flex: 1.25; min-width: 0; display: flex; flex-direction: column; }
+.lp-table__result { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.lp-table__reference { flex: 0.9; min-width: 0; }
+.lp-table__divider { padding: 7px 0; }
+.lp-flag--error { color: var(--color-error); }
+.lp-flag--tertiary { color: var(--color-tertiary); }
+.lp-flag--on-surface { color: var(--color-on-surface); }
+
+/* §2.20 SOAP reference */
+.lp-soap-sheet { display: flex; flex-direction: column; padding: 0 20px 20px; }
+.lp-soap-chips { display: flex; gap: 8px; margin-top: 12px; }
+.lp-soap-list { display: flex; flex-direction: column; gap: 10px; max-height: 520px; overflow-y: auto; margin-top: 8px; }
+.lp-soap-card { border-radius: 14px; padding: 14px; background: var(--color-surface-variant); display: flex; flex-direction: column; gap: 4px; }
+.lp-prewrap { white-space: pre-wrap; }
+
+/* §2.21 / §2.22 team brief */
+.lp-brief-sheet { display: flex; flex-direction: column; gap: 12px; padding: 0 16px 32px; }

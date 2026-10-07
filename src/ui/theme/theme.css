@@ -1,0 +1,72 @@
+/* Base document styles + typography classes (Type.kt → tokens.css --type-*).
+   Colors come only from tokens.css roles; never add color literals here. */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--color-background);
+  color: var(--color-on-background);
+  font-family: var(--font-family);
+  font-size: var(--type-body-medium-size);
+  line-height: var(--type-body-medium-line);
+  letter-spacing: var(--type-body-medium-tracking);
+  -webkit-font-smoothing: antialiased;
+}
+
+button, input, select, textarea { font-family: inherit; color: inherit; }
+
+/* Visible keyboard focus everywhere (DESIGN_SYSTEM.md §7). */
+:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0; border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---- Typography: one class per Material 3 style (sizes in rem so text zoom scales them). ---- */
+.type-display-large { font-size: var(--type-display-large-size); line-height: var(--type-display-large-line); font-weight: var(--type-display-large-weight); letter-spacing: var(--type-display-large-tracking); }
+.type-display-medium { font-size: var(--type-display-medium-size); line-height: var(--type-display-medium-line); font-weight: var(--type-display-medium-weight); letter-spacing: var(--type-display-medium-tracking); }
+.type-display-small { font-size: var(--type-display-small-size); line-height: var(--type-display-small-line); font-weight: var(--type-display-small-weight); letter-spacing: var(--type-display-small-tracking); }
+.type-headline-large { font-size: var(--type-headline-large-size); line-height: var(--type-headline-large-line); font-weight: var(--type-headline-large-weight); letter-spacing: var(--type-headline-large-tracking); }
+.type-headline-medium { font-size: var(--type-headline-medium-size); line-height: var(--type-headline-medium-line); font-weight: var(--type-headline-medium-weight); letter-spacing: var(--type-headline-medium-tracking); }
+.type-headline-small { font-size: var(--type-headline-small-size); line-height: var(--type-headline-small-line); font-weight: var(--type-headline-small-weight); letter-spacing: var(--type-headline-small-tracking); }
+.type-title-large { font-size: var(--type-title-large-size); line-height: var(--type-title-large-line); font-weight: var(--type-title-large-weight); letter-spacing: var(--type-title-large-tracking); }
+.type-title-medium { font-size: var(--type-title-medium-size); line-height: var(--type-title-medium-line); font-weight: var(--type-title-medium-weight); letter-spacing: var(--type-title-medium-tracking); }
+.type-title-small { font-size: var(--type-title-small-size); line-height: var(--type-title-small-line); font-weight: var(--type-title-small-weight); letter-spacing: var(--type-title-small-tracking); }
+.type-body-large { font-size: var(--type-body-large-size); line-height: var(--type-body-large-line); font-weight: var(--type-body-large-weight); letter-spacing: var(--type-body-large-tracking); }
+.type-body-medium { font-size: var(--type-body-medium-size); line-height: var(--type-body-medium-line); font-weight: var(--type-body-medium-weight); letter-spacing: var(--type-body-medium-tracking); }
+.type-body-small { font-size: var(--type-body-small-size); line-height: var(--type-body-small-line); font-weight: var(--type-body-small-weight); letter-spacing: var(--type-body-small-tracking); }
+.type-label-large { font-size: var(--type-label-large-size); line-height: var(--type-label-large-line); font-weight: var(--type-label-large-weight); letter-spacing: var(--type-label-large-tracking); }
+.type-label-medium { font-size: var(--type-label-medium-size); line-height: var(--type-label-medium-line); font-weight: var(--type-label-medium-weight); letter-spacing: var(--type-label-medium-tracking); }
+.type-label-small { font-size: var(--type-label-small-size); line-height: var(--type-label-small-line); font-weight: var(--type-label-small-weight); letter-spacing: var(--type-label-small-tracking); }
+
+/* ---- Safe areas (viewport-fit=cover). Utilities for screens that own a bottom-anchored bar
+   (e.g. the live composer): content never sits under the home indicator (UX-DS-021). ---- */
+.safe-area-top { padding-top: env(safe-area-inset-top, 0px); }
+.safe-area-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
+.safe-area-x { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+
+/* ---- Reduced motion: Compose `motionSpec` → snap(). Every CSS transition/animation becomes a
+   cut and smooth scrolling becomes a jump (UX-DS-012 / UX-DS-013). ---- */
+@media (prefers-reduced-motion: reduce) {
+  html:focus-within { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}

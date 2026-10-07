@@ -1,0 +1,42 @@
+/* Shared practice-aid pieces (PracticeAids.tsx, AttemptPanel.tsx). Tokens only. */
+.shared-row { display: flex; align-items: center; }
+.shared-gap-4 { gap: 4px; }
+.shared-gap-6 { gap: 6px; }
+.shared-gap-8 { gap: 8px; }
+.shared-wrap { flex-wrap: wrap; }
+.shared-bold { font-weight: 700; }
+.shared-muted { color: var(--color-on-surface-variant); }
+.shared-primary { color: var(--color-primary); }
+.shared-error { color: var(--color-error); }
+.shared-text-11 { font-size: 0.6875rem; }
+.shared-text-12 .md-btn__label { font-size: 0.75rem; }
+.shared-kept { padding: 0 8px; }
+.shared-recap {
+  display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 14px;
+  background: color-mix(in srgb, var(--color-surface-variant) 50%, transparent);
+}
+.shared-recap p, .shared-attempt p { margin: 0; }
+.shared-openbook-badge {
+  display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 8px;
+  background: var(--color-secondary-container); color: var(--color-on-secondary-container);
+}
+.shared-attempt { display: flex; flex-direction: column; gap: 6px; }
+.shared-verdict {
+  display: flex; flex-direction: column; gap: 4px; padding: 10px; border-radius: 8px;
+  background: color-mix(in srgb, var(--color-surface-variant) 60%, transparent);
+}
+/* Shared practice surfaces (PronunciationPracticeUi.kt). Tokens only. */
+.shared-stack { display: flex; flex-direction: column; }
+.shared-stack--3 { gap: 3px; }
+.shared-stack--8 { gap: 8px; }
+.shared-row { display: flex; align-items: center; }
+.shared-row--8 { gap: 8px; }
+.shared-flow { display: flex; flex-wrap: wrap; align-items: center; }
+.shared-flow--8 { gap: 8px; }
+.shared-grow { flex: 1 1 0; min-width: 0; }
+.shared-bold { font-weight: 700; }
+.shared-semibold { font-weight: 600; }
+.shared-primary { color: var(--color-primary); }
+.shared-error { color: var(--color-error); }
+.shared-muted { color: var(--color-on-surface-variant); }
+.shared-verdict { width: 100%; box-sizing: border-box; padding: 10px; }

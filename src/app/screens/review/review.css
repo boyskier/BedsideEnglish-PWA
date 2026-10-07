@@ -1,0 +1,112 @@
+/* SRS / Say It / Everyday Phrasebook (docs/ux/REVIEW_SAYIT.md). Tokens only. */
+.srs-root {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 16px calc(16px + env(safe-area-inset-right, 0px)) 16px calc(16px + env(safe-area-inset-left, 0px));
+  background: var(--color-background);
+  color: var(--color-on-background);
+}
+.srs-root h1, .srs-root h2, .srs-root p { margin: 0; }
+.srs-body { flex: 1 1 0; min-height: 0; width: 100%; display: flex; flex-direction: column; }
+.srs-scroll { overflow-y: auto; align-items: center; flex: 1 1 0; min-height: 0; }
+.srs-browser { flex: 1 1 0; min-height: 0; }
+.srs-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; flex: 1 1 0; min-height: 0; }
+
+.srs-stack { display: flex; flex-direction: column; }
+.srs-stack--2 { gap: 2px; }
+.srs-stack--8 { gap: 8px; }
+.srs-stack--12 { gap: 12px; }
+.srs-stack--16 { gap: 16px; }
+.srs-row { display: flex; align-items: center; }
+.srs-row--8 { gap: 8px; }
+.srs-row--between { justify-content: space-between; width: 100%; gap: 8px; }
+.srs-center { align-items: center; }
+.srs-center-text { text-align: center; }
+.srs-grow { flex: 1 1 0; min-width: 0; }
+.srs-full-width { width: 100%; box-sizing: border-box; }
+.srs-mt6 { margin-top: 6px; }
+.srs-mt8 { margin-top: 8px; }
+.srs-gap4 { display: block; height: 4px; }
+.srs-gap12 { display: block; height: 12px; }
+.srs-gap16 { display: block; height: 16px; }
+.srs-gap24 { display: block; height: 24px; }
+
+.srs-bold { font-weight: 700; }
+.srs-semibold { font-weight: 600; }
+.srs-extrabold { font-weight: 800; }
+.srs-primary { color: var(--color-primary); }
+.srs-secondary { color: var(--color-secondary); }
+.srs-error { color: var(--color-error); }
+.srs-muted { color: var(--color-on-surface-variant); }
+.srs-on-surface { color: var(--color-on-surface); }
+.srs-on-primary-container { color: var(--color-on-primary-container); }
+.srs-mastered { color: var(--palette-success-green-strong); }
+.srs-dim60 { color: color-mix(in srgb, var(--color-on-background) 60%, transparent); }
+.srs-dim50 { color: color-mix(in srgb, var(--color-on-background) 50%, transparent); }
+.srs-dim40 { color: color-mix(in srgb, var(--color-on-surface) 40%, transparent); }
+
+.srs-chip-row, .srs-legend {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.srs-legend { gap: 12px; }
+.srs-zero { width: 100%; height: 300px; display: flex; align-items: center; justify-content: center; }
+.srs-progress { width: 100%; height: 8px; border-radius: 4px; overflow: hidden; }
+.srs-flashcard { width: 100%; min-height: 220px; box-sizing: border-box; text-align: center; font: inherit; }
+.srs-flashcard__inner { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; min-height: 220px; box-sizing: border-box; }
+.srs-panel { width: 100%; box-sizing: border-box; padding: 12px; }
+.srs-grade-row { display: flex; gap: 16px; padding: 12px 0; width: 100%; }
+.srs-review-card { display: flex; align-items: flex-start; gap: 12px; padding: 16px; text-align: left; }
+.srs-mistake { text-align: left; font: inherit; }
+.srs-mistake__inner { display: flex; flex-direction: column; padding: 12px; }
+.srs-mistake__line { padding: 0 8px; }
+
+/* Say It (ListenAndRepeatScreen.kt) */
+.sayit-center { display: flex; align-items: center; justify-content: center; height: 100%; min-height: 200px; }
+.sayit-list {
+  display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; padding: 16px;
+  padding-left: calc(16px + env(safe-area-inset-left, 0px)); padding-right: calc(16px + env(safe-area-inset-right, 0px));
+}
+.sayit-list h2, .sayit-list h3, .sayit-list p, .sayit-detail h2, .sayit-detail p { margin: 0; }
+.sayit-topic { display: flex; align-items: center; gap: 12px; padding: 14px; text-align: left; }
+.sayit-detail { display: flex; flex-direction: column; }
+.sayit-back { padding: calc(4px + env(safe-area-inset-top, 0px)) 0 0 calc(4px + env(safe-area-inset-left, 0px)); }
+.sayit-phrases {
+  display: flex; flex-direction: column; gap: 12px;
+  padding: 0 calc(16px + env(safe-area-inset-right, 0px)) 24px calc(16px + env(safe-area-inset-left, 0px));
+}
+.sayit-phrase { padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.sayit-takes-row { display: flex; align-items: center; gap: 4px; }
+
+/* Everyday Phrasebook (EverydayPhrasebookUi.kt) */
+.pb-tertiary { color: var(--color-tertiary); }
+.pb-sheet { display: flex; flex-direction: column; gap: 12px; padding: 0 20px 32px; }
+.pb-sheet h2 { margin: 0; }
+.pb-label-11 { font-size: 0.6875rem; }
+.pb-label-12 { font-size: 0.75rem; }
+.pb-row { padding: 12px; display: flex; flex-direction: column; gap: 4px; }
+.pb-row-top { display: flex; align-items: flex-start; gap: 8px; }
+.pb-actions { display: flex; justify-content: flex-end; align-items: center; gap: 4px; }
+.pb-kept { display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; }
+.pb-badge { padding: 2px 8px; border-radius: var(--radius-pill); display: inline-block; }
+.pb-badge--casual { color: var(--color-tertiary); background: color-mix(in srgb, var(--color-tertiary) 14%, transparent); }
+.pb-badge--neutral { color: var(--color-secondary); background: color-mix(in srgb, var(--color-secondary) 14%, transparent); }
+.pb-badge--polite { color: var(--color-primary); background: color-mix(in srgb, var(--color-primary) 14%, transparent); }
+.pb-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--color-tertiary); color: var(--color-on-tertiary); display: inline-block; }
+.pb-card { padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.pb-card-header { display: flex; align-items: center; gap: 8px; width: 100%; background: none; border: 0; padding: 0; min-height: 48px; text-align: left; color: inherit; font: inherit; cursor: pointer; }
+.pb-preview-row { padding: 10px; display: flex; flex-direction: column; gap: 3px; text-align: left; width: 100%; font: inherit; }
+.pb-recap { padding: 14px; display: flex; flex-direction: column; gap: 6px; }
+.pb-recap p { margin: 0; }
+.pb-gap6 { gap: 6px; }
+.pb-medium { font-weight: 500; }
+.pb-divider { padding: 2px 0; }
+.pb-gap4 { gap: 4px; }
+.sayit-black { font-weight: 900; }

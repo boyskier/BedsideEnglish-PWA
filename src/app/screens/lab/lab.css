@@ -1,0 +1,47 @@
+.lab-screen { padding: 16px; overflow-y: auto; max-height: 100%; box-sizing: border-box; }
+.lab-stack { display: flex; flex-direction: column; gap: 14px; }
+.lab-title, .lab-primary { color: var(--color-primary); }
+.lab-title { margin: 0; font-weight: 800; }
+.lab-muted { color: var(--color-on-surface-variant); }
+.lab-empty { flex: 1; min-height: 320px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 12px; padding: 24px; }
+.lab-empty h2, .lab-empty p, .lab-target p, .lab-stage p { margin: 0; }
+.lab-stats { display: flex; gap: 9px; }
+.lab-stat { flex: 1; background: var(--color-surface); border: 1px solid var(--color-outline-variant); border-radius: 14px; padding: 12px 8px; text-align: center; display: flex; flex-direction: column; }
+.lab-chips { display: flex; gap: 8px; overflow-x: auto; white-space: nowrap; }
+.lab-cards { display: flex; flex-direction: column; gap: 10px; }
+.lab-card { display: flex; flex-direction: column; gap: 8px; width: 100%; text-align: left; padding: 14px; border: none; border-radius: 16px; background: var(--color-surface); box-shadow: var(--elevation-1); color: var(--color-on-surface); cursor: pointer; }
+.lab-card-heading, .lab-progress, .lab-header { display: flex; align-items: center; gap: 10px; }
+.lab-card-heading { justify-content: space-between; }
+.lab-pattern { border-radius: 999px; padding: 4px 9px; background: var(--color-primary-container); color: var(--color-on-primary-container); }
+.lab-progress > :first-child { flex: 1; }
+.lab-header { gap: 6px; }
+.lab-header h2 { margin: 0; }
+.lab-target { background: color-mix(in srgb, var(--color-primary-container) 40%, transparent); border-radius: 16px; padding: 16px; text-align: center; display: flex; flex-direction: column; gap: 6px; }
+.lab-target strong { color: var(--color-primary); }
+.lab-stage { border: 1px solid var(--color-outline-variant); border-radius: 12px; padding: 12px; text-align: center; display: flex; flex-direction: column; gap: 8px; }
+.lab-full { width: 100%; }
+.lab-screen h3, .lab-screen p { margin: 0; }
+.lab-error { color: var(--color-error); }
+.lab-context, .lab-result, .lab-ratings { display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 16px; background: var(--color-secondary-container); }
+.lab-result { background: var(--color-primary-container); }
+.lab-ratings { background: var(--color-surface); }
+.lab-pickers, .lab-playback { display: flex; gap: 8px; }
+.lab-pickers > *, .lab-playback > * { flex: 1; min-width: 0; }
+.lab-pickers label, .lab-detail-field label { display: flex; flex-direction: column; gap: 4px; }
+.lab-pickers select, .lab-detail-field input { min-height: 48px; border: 1px solid var(--color-outline); border-radius: 4px; padding: 8px; background: var(--color-surface); color: var(--color-on-surface); }
+.lab-detail-field { display: flex; flex-direction: column; gap: 4px; }
+.lab-rating-row, .lab-rating-row > div { display: flex; align-items: center; gap: 4px; }
+.lab-rating-row { justify-content: space-between; }
+.lab-debrief { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--color-surface); }
+.lab-debrief-top { display: flex; align-items: center; gap: 8px; padding: 8px; }
+.lab-debrief-top h1 { flex: 1; margin: 0; }
+.lab-chat { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+.lab-bubble { max-width: min(300px, 84%); padding: 12px; border-radius: 12px; background: var(--color-surface-variant); }
+.lab-bubble--user { align-self: end; background: var(--color-primary); color: white; }
+.lab-bubble--tutor { align-self: start; }
+.lab-bubble p { margin: 4px 0 0; white-space: pre-wrap; }
+.lab-voice-status { margin: 0; padding: 4px 16px; }
+.lab-composer { display: flex; flex-direction: column; gap: 8px; padding: 12px; box-shadow: var(--elevation-4); }
+.lab-speaking-row, .lab-typing { display: flex; align-items: center; gap: 8px; }
+.lab-speaking-middle { flex: 1; }
+.lab-typing textarea { flex: 1; min-height: 72px; max-height: 96px; resize: vertical; }

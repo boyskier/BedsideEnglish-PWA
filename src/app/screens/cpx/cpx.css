@@ -1,0 +1,168 @@
+/* KOREAN_CPX.md §2 — the Korean CPX track (S45–S56). Tokens only (design/tokens.css); dp → CSS px. */
+.cpx-screen, .cpx-result, .cpx-peer, .cpx-onboarding, .cpx-mock-lobby { background: var(--color-background); color: var(--color-on-background); }
+.cpx-screen p, .cpx-screen h1, .cpx-screen h2, .cpx-result p, .cpx-result h1, .cpx-result h2, .cpx-peer p, .cpx-peer h1,
+.cpx-onboarding p, .cpx-onboarding h1, .cpx-onboarding h2, .cpx-mock-lobby p, .cpx-mock-lobby h1, .cpx-dialog p, .cpx-sheet p { margin: 0; }
+
+/* layout helpers */
+.cpx-row { display: flex; flex-direction: row; }
+.cpx-col { display: flex; flex-direction: column; }
+.cpx-center { align-items: center; }
+.cpx-top { align-items: flex-start; }
+.cpx-bottom { align-items: flex-end; }
+.cpx-between { justify-content: space-between; }
+.cpx-end { justify-content: flex-end; }
+.cpx-center-x { justify-content: center; }
+.cpx-wrap { flex-wrap: wrap; }
+.cpx-grow { flex: 1; min-width: 0; }
+.cpx-equal > * { flex: 1; min-width: 0; }
+.cpx-gap-2 { gap: 2px; } .cpx-gap-4 { gap: 4px; } .cpx-gap-6 { gap: 6px; } .cpx-gap-8 { gap: 8px; }
+.cpx-gap-10 { gap: 10px; } .cpx-gap-12 { gap: 12px; } .cpx-gap-16 { gap: 16px; }
+.cpx-top-6 { margin-top: 6px; } .cpx-top-10 { margin-top: 10px; }
+.cpx-spacer-24 { height: 24px; flex: none; }
+.cpx-black { font-weight: 900; } .cpx-bold { font-weight: 700; } .cpx-semibold { font-weight: 600; } .cpx-normal { font-weight: 400; }
+.cpx-muted { color: var(--color-on-surface-variant); }
+.cpx-primary { color: var(--color-primary); }
+.cpx-error { color: var(--color-error); }
+.cpx-pre { white-space: pre-wrap; }
+.cpx-pre-line { white-space: pre-line; }
+.cpx-lines-1 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
+
+/* §2 shared tokens: DONE / PARTIAL / MISSED and Compose Color.Gray (0xFF888888, a framework constant, not a source literal) */
+.cpx-tone--done { --cpx-tone: var(--literal-cpx-done); }
+.cpx-tone--partial { --cpx-tone: var(--literal-cpx-partial); }
+.cpx-tone--missed { --cpx-tone: var(--literal-cpx-missed); }
+.cpx-tone--gray { --cpx-tone: rgb(136, 136, 136); }
+.cpx-tone-text { color: var(--cpx-tone); }
+
+/* §2.1 list screens: LazyColumn, contentPadding 16dp */
+.cpx-screen {
+  display: flex; flex-direction: column;
+  padding: 16px calc(16px + env(safe-area-inset-right)) 16px calc(16px + env(safe-area-inset-left));
+}
+.cpx-loading-row { display: flex; justify-content: center; padding: 24px; }
+.cpx-group-header { margin: 0; padding-top: 8px; }
+
+/* ScorePill: CircleShape, score colour at 15 % alpha, padding 10×4dp */
+.cpx-pill {
+  display: inline-block; flex: none; border-radius: var(--radius-pill); padding: 4px 10px;
+  color: var(--cpx-tone); background: color-mix(in srgb, var(--cpx-tone) 15%, transparent);
+}
+
+/* hero card: 20dp, primaryContainer, padding 18dp */
+.cpx-hero { border-radius: 20px; padding: 18px; background: var(--color-primary-container); color: var(--color-on-primary-container); }
+.cpx-hero h1 { margin: 0; }
+/* free-key card: 20dp, #FFF8E1, border 1dp #FFB300, text #3E2723, note #5D4037 */
+.cpx-free-key {
+  border-radius: 20px; padding: 18px; background: var(--literal-cpx-free-key-container);
+  border: 1px solid var(--literal-cpx-free-key-border); color: var(--literal-cpx-free-key-content);
+}
+.cpx-free-key h2 { margin: 0; }
+.cpx-free-key__note { color: var(--literal-cpx-free-key-note); }
+/* mock-exam card: 20dp, secondaryContainer, padding 18dp */
+.cpx-mock-card { border-radius: 20px; padding: 18px; background: var(--color-secondary-container); color: var(--color-on-secondary-container); }
+.cpx-mock-card h2 { margin: 0; }
+
+/* cards: Surface 14dp, border 1dp outlineVariant, surface */
+.cpx-card {
+  all: unset; box-sizing: border-box; display: flex; flex-direction: row; align-items: center; gap: 8px; width: 100%;
+  min-height: var(--touch-min); border-radius: 14px; border: 1px solid var(--color-outline-variant);
+  background: var(--color-surface); color: var(--color-on-surface); cursor: pointer; text-align: start;
+}
+.cpx-card:focus-visible, .cpx-card__open:focus-visible, .cpx-expand-header:focus-visible, .cpx-badge-button:focus-visible, .cpx-osce-entry:focus-visible {
+  outline: 2px solid var(--color-primary); outline-offset: 2px;
+}
+.cpx-card:disabled { cursor: default; }
+.cpx-card--station, .cpx-card--history { padding: 12px 14px; }
+.cpx-card--case, .cpx-card--study { padding: 10px 14px; }
+.cpx-card--mock { padding: 14px; }
+.cpx-card__open { all: unset; box-sizing: border-box; display: flex; flex-direction: column; cursor: pointer; min-height: var(--touch-min); justify-content: center; }
+.cpx-grade-button { align-self: flex-start; }
+
+/* §2.2 dialogs: scrollable body; S49 actions stacked in one column */
+.cpx-dialog__body { display: flex; flex-direction: column; max-height: 60dvh; overflow-y: auto; }
+.cpx-door-note { border-radius: 12px; padding: 14px; background: var(--color-surface-variant); color: var(--color-on-surface-variant); }
+.cpx-door-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; width: 100%; }
+.cpx-pref-switch { width: 100%; }
+
+/* KmleProblemSheet: 12dp, #FFFDF7 / #1B1B1B, border 1dp #D6D0C4, padding 16dp, spacing 10dp */
+.cpx-sheet {
+  display: flex; flex-direction: column; gap: 10px; border-radius: 12px; padding: 16px;
+  background: var(--literal-cpx-sheet-container); color: var(--literal-cpx-sheet-content);
+  border: 1px solid var(--literal-cpx-sheet-border);
+}
+.cpx-sheet--osce { gap: 0; padding: 14px; }
+.cpx-sheet__hint { align-self: flex-start; border-radius: 8px; padding: 6px 10px; background: var(--literal-cpx-sheet-hint); }
+.cpx-sheet__block { display: flex; flex-direction: column; gap: 2px; }
+.cpx-sheet__tasks {
+  display: flex; flex-direction: column; gap: 4px; border-radius: 6px; padding: 12px;
+  border: 1px solid var(--literal-cpx-sheet-task-border); background: transparent;
+}
+
+/* §2.5 result: full screen, safe-area padded */
+.cpx-result, .cpx-peer {
+  display: flex; flex-direction: column; min-height: 100dvh; box-sizing: border-box;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.cpx-result__bar { display: flex; align-items: center; padding: 4px; }
+.cpx-result__bar h1 { margin: 0; }
+.cpx-result__scroll { display: flex; flex-direction: column; flex: 1; overflow-y: auto; padding: 0 16px; }
+.cpx-result-card {
+  display: flex; flex-direction: column; gap: 8px; border-radius: 16px; padding: 16px;
+  border: 1px solid var(--color-outline-variant); background: var(--color-surface); color: var(--color-on-surface);
+}
+.cpx-result-card h2 { margin: 0; }
+.cpx-overall-max { padding-bottom: 6px; }
+.cpx-section-bar .md-linear-progress { height: 6px; }
+.cpx-safety-card {
+  display: flex; flex-direction: column; gap: 8px; border-radius: 16px; padding: 16px;
+  background: var(--color-error-container); color: var(--color-on-error-container);
+}
+.cpx-safety-card h2 { margin: 0; }
+.cpx-expand-header { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; min-height: var(--touch-min); cursor: pointer; }
+/* status badge: 6dp, status colour at 15 % alpha, padding 6×2dp, min width 36dp (40dp in the exam review) */
+.cpx-badge {
+  display: inline-block; box-sizing: content-box; flex: none; min-width: 36px; border-radius: 6px; padding: 2px 6px;
+  color: var(--cpx-tone); background: color-mix(in srgb, var(--cpx-tone) 15%, transparent);
+}
+.cpx-badge--wide { min-width: 40px; }
+.cpx-badge-box { position: relative; flex: none; }
+/* §8: the hit area is padded to the minimum touch target without changing the badge's visual size */
+.cpx-badge-button { all: unset; box-sizing: border-box; display: inline-flex; align-items: flex-start; min-width: var(--touch-min); min-height: var(--touch-min); cursor: pointer; }
+
+/* §2.6 mock exam */
+.cpx-mock-lobby {
+  display: flex; flex-direction: column; gap: 14px; min-height: 100%; box-sizing: border-box;
+  padding: 16px calc(16px + env(safe-area-inset-right)) 16px calc(16px + env(safe-area-inset-left));
+}
+.cpx-mock-enter .md-btn__container { min-height: 52px; }
+.cpx-mock-verdict { border-radius: 20px; padding: 18px; }
+.cpx-mock-verdict h1 { margin: 0; }
+.cpx-mock-verdict--pass { background: var(--literal-cpx-mock-pass-container); }
+.cpx-mock-verdict--fail { background: var(--literal-cpx-mock-fail-container); }
+
+/* §2.7 peer mode */
+.cpx-peer__bar { display: flex; align-items: center; padding: 8px; }
+.cpx-peer__bar h1 { margin: 0; }
+.cpx-peer__body { display: flex; flex-direction: column; flex: 1; overflow-y: auto; padding: 16px; }
+.cpx-peer__footer { padding: 16px; background: var(--color-surface-container); color: var(--color-on-surface); }
+.cpx-recording-line { color: var(--color-error); }
+.cpx-recording-line--warn, .cpx-clock-warning { color: var(--literal-cpx-clock-warning); }
+.cpx-role-warning { border-radius: 10px; padding: 10px; background: var(--literal-cpx-sheet-hint); color: var(--literal-cpx-sheet-content); }
+.cpx-role-card { border-radius: 12px; padding: 14px; border: 1px solid var(--color-outline-variant); background: var(--color-surface); color: var(--color-on-surface); }
+
+/* §2.8 Korean first run: padding 24dp, spacing 14dp */
+.cpx-onboarding {
+  display: flex; flex-direction: column; gap: 14px; min-height: 100dvh; box-sizing: border-box;
+  padding: calc(24px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left));
+}
+.cpx-onboarding__features { border-radius: 16px; padding: 16px; border: 1px solid var(--color-outline-variant); background: var(--color-surface); color: var(--color-on-surface); }
+
+/* §2.9–§2.11 study and OSCE */
+.cpx-osce-entry {
+  all: unset; box-sizing: border-box; display: flex; flex-direction: column; width: 100%; cursor: pointer;
+  border-radius: 16px; padding: 16px; background: var(--color-secondary-container); color: var(--color-on-secondary-container);
+}
+.cpx-osce-timer { display: flex; align-items: center; border-radius: 12px; padding: 12px; background: var(--color-surface-container); color: var(--color-on-surface); }
+.cpx-osce-missed { border-radius: 12px; padding: 12px; background: var(--color-error-container); color: var(--color-on-error-container); }
+.cpx-osce-note { border-radius: 12px; padding: 12px; border: 1px solid var(--color-outline-variant); background: var(--color-surface); color: var(--color-on-surface); }
+.cpx-osce-step { align-items: flex-start; width: 100%; }

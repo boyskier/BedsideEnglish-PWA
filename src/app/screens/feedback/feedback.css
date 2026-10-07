@@ -1,0 +1,110 @@
+/* FEEDBACK.md §2 — Session Feedback. Tokens only (design/tokens.css); dp → CSS px. */
+.fb-root { min-height: 100dvh; display: flex; flex-direction: column; background: var(--color-background); color: var(--color-on-background); }
+.fb-root p, .fb-root h1 { margin: 0; }
+.fb-list {
+  display: flex; flex-direction: column; gap: 14px;
+  padding: 16px calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+}
+.fb-row { display: flex; align-items: center; }
+.fb-col { display: flex; flex-direction: column; }
+.fb-between { justify-content: space-between; gap: 8px; }
+.fb-top { align-items: flex-start; }
+.fb-bottom { align-items: flex-end; }
+.fb-baseline { align-items: baseline; }
+.fb-wrap { flex-wrap: wrap; }
+.fb-grow { flex: 1; min-width: 0; }
+.fb-full { width: 100%; }
+.fb-gap-2 { gap: 2px; } .fb-gap-4 { gap: 4px; } .fb-gap-6 { gap: 6px; } .fb-gap-8 { gap: 8px; }
+.fb-gap-10 { gap: 10px; } .fb-gap-12 { gap: 12px; }
+.fb-equal > * { flex: 1; }
+.fb-bold { font-weight: 700; } .fb-semibold { font-weight: 600; } .fb-medium { font-weight: 500; }
+.fb-extrabold { font-weight: 800; }
+.fb-italic { font-style: italic; } .fb-center { text-align: center; }
+.fb-muted { color: var(--color-on-surface-variant); }
+.fb-primary { color: var(--color-primary); }
+.fb-secondary { color: var(--color-secondary); }
+.fb-error { color: var(--color-error); }
+.fb-success { color: var(--palette-success-green-strong); }
+.fb-pre { white-space: pre; }
+.fb-pre-wrap { white-space: pre-wrap; }
+.fb-ml-10 { margin-left: 10px; }
+.fb-pb-4 { padding-bottom: 4px; }
+.fb-py-8 { padding: 8px 0; }
+.fb-lines-1, .fb-lines-2 { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.fb-lines-1 { -webkit-line-clamp: 1; } .fb-lines-2 { -webkit-line-clamp: 2; }
+.fb-spacer-24 { width: 24px; flex: none; }
+.fb-divider-v4 { margin: 4px 0; }
+
+/* §2.7 accordion cards and sub-blocks */
+.fb-accordion { border-radius: var(--radius-card); background: var(--color-surface-variant); color: var(--color-on-surface-variant); }
+.fb-accordion > .fb-accordion__header, .fb-subblock > .fb-subblock__header {
+  display: flex; align-items: center; gap: 8px; width: 100%; background: none; border: 0; color: inherit;
+  text-align: start; cursor: pointer; font: inherit; min-height: var(--touch-min);
+}
+.fb-accordion__header { padding: 16px; }
+.fb-accordion__header .fb-bold { color: var(--color-on-surface); }
+.fb-accordion__body { display: flex; flex-direction: column; gap: 10px; padding: 0 16px 16px; color: var(--color-on-surface); }
+.fb-subblock { border-radius: 12px; background: color-mix(in srgb, var(--color-surface-variant) 35%, transparent); }
+.fb-subblock__header { padding: 10px 12px; }
+.fb-subblock__body { display: flex; flex-direction: column; gap: 8px; padding: 0 12px 12px; }
+
+/* §2.2 attending card */
+.fb-attending { display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: var(--radius-card); background: var(--color-primary-container); color: var(--color-on-primary-container); }
+
+/* §2.6 reminder card */
+.fb-reminder { display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: 14px; background: var(--color-secondary-container); color: var(--color-on-secondary-container); }
+
+/* §2.7.1 overview */
+.fb-badge { padding: 4px 8px; border-radius: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+.fb-overall { font-size: 34px; line-height: 1.1; font-weight: 900; color: var(--color-primary); white-space: nowrap; flex: none; }
+.fb-fix-first { display: flex; flex-direction: column; gap: 3px; padding: 12px; border-radius: 12px; background: var(--palette-danger-container); }
+.fb-fix-first__label { font-size: 11px; color: var(--palette-danger-red-strong); }
+.fb-fix-first__body { color: var(--literal-feedback-fix-first-body); }
+.fb-locked { display: flex; align-items: flex-start; gap: 12px; padding: 16px; border-radius: 12px; background: var(--color-surface-variant); }
+
+/* §2.7.2 corrections, redo, shadowing */
+.fb-tertiary-box { padding: 12px; border-radius: 12px; background: var(--color-tertiary-container); color: var(--color-on-tertiary-container); }
+.fb-correction { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 12px; background: color-mix(in srgb, var(--color-surface-variant) 50%, transparent); }
+.fb-original { color: var(--color-on-surface); }
+.fb-original--revealed { color: var(--palette-danger-red-strong); text-decoration: line-through; font-weight: 400; }
+.fb-redo { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 12px; background: color-mix(in srgb, var(--color-primary-container) 35%, transparent); }
+.fb-redo-target { display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 8px; background: var(--color-surface); }
+.fb-shadow-item { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 12px; background: color-mix(in srgb, var(--color-surface-variant) 50%, transparent); }
+
+/* §2.7.3 delivery */
+.fb-blind { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 12px; }
+.fb-blind--ok { background: var(--color-primary-container); color: var(--color-on-primary-container); }
+.fb-blind--critical { background: var(--color-error-container); color: var(--color-on-error-container); }
+.fb-blind--other { background: var(--color-secondary-container); color: var(--color-on-secondary-container); }
+.fb-observation { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 12px; background: color-mix(in srgb, var(--color-surface-variant) 55%, transparent); }
+.fb-observation--critical { background: color-mix(in srgb, var(--color-error-container) 45%, transparent); }
+
+/* §2.7.4 reflect */
+.fb-next-step { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 12px; background: color-mix(in srgb, var(--color-primary-container) 50%, transparent); }
+.fb-plan-card {
+  display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 12px; border: 0; text-align: start; font: inherit; cursor: pointer;
+  background: color-mix(in srgb, var(--color-primary-container) 45%, transparent); color: var(--color-on-surface);
+}
+.fb-delta-row { display: flex; align-items: center; padding: 8px 12px; border-radius: 8px; background: color-mix(in srgb, var(--color-surface-variant) 50%, transparent); }
+
+/* §2.7.5 transcript */
+.fb-note-box { padding: 12px; border-radius: 12px; background: color-mix(in srgb, var(--color-surface-variant) 50%, transparent); }
+.fb-turn { display: flex; align-items: flex-start; gap: 10px; cursor: default; -webkit-touch-callout: none; user-select: text; }
+.fb-turn[role='button'] { cursor: pointer; }
+.fb-toast {
+  position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  padding: 10px 16px; border-radius: 8px; background: var(--color-inverse-surface); color: var(--color-inverse-on-surface);
+}
+
+/* §2.7.6 clinical */
+.fb-check { display: flex; flex-direction: column; gap: 3px; padding: 10px; border-radius: 8px; }
+.fb-check--na { background: var(--color-surface-variant); }
+.fb-check--pass { background: color-mix(in srgb, var(--color-primary-container) 45%, transparent); }
+.fb-check--fail { background: color-mix(in srgb, var(--color-error-container) 55%, transparent); }
+.fb-deep-review { display: flex; flex-direction: column; gap: 7px; padding: 12px; border-radius: 10px; background: color-mix(in srgb, var(--color-secondary-container) 45%, transparent); }
+.fb-soap { white-space: pre-wrap; }
+
+/* §2.9 nursing */
+.fb-verdict { display: flex; flex-direction: column; gap: 4px; padding: 16px; border-radius: var(--radius-card); }
+.fb-upgrade { padding: 12px; border-radius: var(--radius-card); background: var(--color-surface-variant); }
+.fb-why .md-btn__label { font-size: var(--type-label-small-size); }
