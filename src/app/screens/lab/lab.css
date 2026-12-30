@@ -45,3 +45,7 @@
 .lab-speaking-row, .lab-typing { display: flex; align-items: center; gap: 8px; }
 .lab-speaking-middle { flex: 1; }
 .lab-typing textarea { flex: 1; min-height: 72px; max-height: 96px; resize: vertical; }
+.lab-coach-title { position: relative; display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; }
+.lab-coach-title h1 { margin: 0; }
+.lab-coach-title select { position: absolute; inset: 0; width: 100%; opacity: 0; font-size: 16px; cursor: pointer; }
+.lab-coach-title:focus-within { outline: 2px solid var(--color-primary); border-radius: 4px; }

@@ -18,8 +18,15 @@ import { GroupHeader, LoadingRow, ScorePill, type SetBackHandler } from './KmleC
 import { KmleProblemSheet } from './KmleProblemSheet'
 import { KmleStudyScreen } from './KmleStudyScreen'
 import './cpx.css'
+import { useCpxEntry } from '@/pwa/cpxEntry'
+import { groupedPresentations, matchesPresentation } from '@/domain/content/cpxNavigation'
+import { CpxWebsiteEntry, CpxWebsiteKeyDialog } from './CpxWebsiteEntry'
+import { HomeScreenTip } from '@/pwa/HomeScreenTip'
 
 export const AI_STUDIO_KEY_URL = 'https://aistudio.google.com/apikey'
+/** PWA-ONLY: our step-by-step Gemini key guide (real AI Studio screenshots), offered next to the AI Studio button. */
+export const KEY_GUIDE_URL_KO = 'https://bedsideenglish.com/gemini-api-free-tier?lang=ko#getting-a-key'
+export const KEY_GUIDE_URL_EN = 'https://bedsideenglish.com/gemini-api-free-tier?lang=en#getting-a-key'
 
 /** The three numbered steps of the free-key card (one Text with line breaks, KmleCpxScreens.kt:262). */
 const FREE_KEY_STEPS = `1. aistudio.google.com 에 Google 계정으로 로그인
@@ -43,6 +50,7 @@ export interface KmleCpxHomeScreenProps {
 // @android KmleCpxHomeScreen
 export function KmleCpxHomeScreen({ viewModel: vm, onStart, onOpenHistory, onStartPeer, onOpenSettings, setBackHandler, random = Math.random }: KmleCpxHomeScreenProps) {
   const platform = useCpxPlatform()
+  const { entry, clear: clearEntry } = useCpxEntry()
   const geminiKey = useFlow(vm.geminiApiKey)
   const allSessions = useFlow(vm.kmleSessions)
   const kmlePrefs = useFlow(vm.kmlePrefs)
@@ -65,15 +73,19 @@ export function KmleCpxHomeScreen({ viewModel: vm, onStart, onOpenHistory, onSta
   const [browseAll, setBrowseAll] = useSaveable('cpx:home:browseAll', false)
   const [caseRows, setCaseRows] = useState<KmleCaseRow[] | null>(null)
   const [query, setQuery] = useSaveable('cpx:home:query', '')
+  const [stationQuery, setStationQuery] = useState(entry && !entry.error ? entry.title : '')
+  const [stationGroup, setStationGroup] = useState('')
+  const [keyRequiredLaunch, setKeyRequiredLaunch] = useState<KmleCpxLaunch | null>(null)
+  const clearStationEntry = () => { clearEntry(); setStationQuery(''); setStationGroup(''); setStudying(false); setBrowseAll(false) }
   const caseRowsRequested = useRef(false)
   useEffect(() => {
-    if (!browseAll || caseRowsRequested.current) return
+    if (entry || !browseAll || caseRowsRequested.current) return
     caseRowsRequested.current = true
     let alive = true
     void vm.loadKmleCaseRows().then((rows) => { if (alive) setCaseRows(rows) })
       .catch((e: unknown) => { caseRowsRequested.current = false; vm.handleUiException('loading the CPX cases', e) })
     return () => { alive = false }
-  }, [browseAll, vm])
+  }, [browseAll, vm, entry])
 
   const stats = useMemo(() => homeStats(allSessions, presentations), [allSessions, presentations])
 
@@ -122,7 +134,7 @@ export function KmleCpxHomeScreen({ viewModel: vm, onStart, onOpenHistory, onSta
 
   // The study screen's own state is saveable, so the open station sheet survives the S49 dialog,
   // which takes the study screen out of composition (ODDITY CPX-8, UX-CPX-141).
-  if (studying && pendingLaunch == null) {
+  if (studying && pendingLaunch == null && !entry) {
     return (
       <>
         <KmleStudyScreen viewModel={vm} onClose={() => setStudying(false)} onPractice={preparePresentation} setBackHandler={setBackHandler} initialPresentations={presentations ?? undefined} />
@@ -134,9 +146,18 @@ export function KmleCpxHomeScreen({ viewModel: vm, onStart, onOpenHistory, onSta
   const pick = <T,>(items: readonly T[]): T => items[Math.min(items.length - 1, Math.floor(random() * items.length))]
   const onMockFailed = () => setLoadError('모의고사 스테이션을 불러오지 못했습니다.')
   const filtered = caseRows == null ? [] : filterCaseRows(caseRows, query)
+  const stations = (presentations ?? []).filter((p) => entry && !entry.error ? p.id === entry.id : matchesPresentation(p, stationQuery))
+  const stationGroups = groupedPresentations(stations, stationGroup)
+  const entryPresentation = presentations?.find((p) => p.id === entry?.id)
 
   return (
-    <div className="cpx-screen cpx-gap-10" data-testid="cpx-home">
+    <div className="cpx-screen cpx-home cpx-gap-10" data-testid="cpx-home">
+      {/* PWA-ONLY (ANDROID_ODDITIES CPX-PC-1): the two wrappers are `display: contents` on a phone,
+          so the Android column is unchanged; a wide window shows a header band + full-width station grid. */}
+      <div className="cpx-home__top">
+      {entry && <CpxWebsiteEntry entry={entry} presentation={entryPresentation} preparing={preparing != null} onPrepare={() => { if (entryPresentation) preparePresentation(entryPresentation) }} onClear={clearStationEntry} />}
+      {/* PWA-ONLY (DRIFT_LOG 2026-11-14): iPhone/iPad Safari "Add to Home Screen" tip (Korean CPX copy). */}
+      {!entry && <HomeScreenTip savedSessionCount={allSessions.length} language="ko" />}
       <section className="cpx-hero">
         <div className="cpx-row cpx-center cpx-gap-8">
           <Icon name="MedicalServices" contentDescription={null} tint="var(--color-primary)" />
@@ -152,7 +173,7 @@ export function KmleCpxHomeScreen({ viewModel: vm, onStart, onOpenHistory, onSta
         </div>
         <div className="cpx-row cpx-gap-8 cpx-top-10 cpx-wrap">
           <OutlinedButton onClick={onOpenHistory}>채점 기록 보기</OutlinedButton>
-          <OutlinedButton onClick={() => setStudying(true)}>공부하기</OutlinedButton>
+          <OutlinedButton onClick={() => { if (entry) clearStationEntry(); setStudying(true) }}>공부하기</OutlinedButton>
         </div>
         {stats.untried.size > 0 && (
           <div className="cpx-top-6">
@@ -176,6 +197,7 @@ export function KmleCpxHomeScreen({ viewModel: vm, onStart, onOpenHistory, onSta
           <div className="cpx-row cpx-gap-8 cpx-wrap">
             <Button onClick={() => platform.openExternal(AI_STUDIO_KEY_URL)}>무료 키 만들기</Button>
             <OutlinedButton onClick={() => onOpenSettings?.()}>설정 열기</OutlinedButton>
+            <TextButton data-testid="cpx-free-key-guide" onClick={() => platform.openExternal(KEY_GUIDE_URL_KO)}>키 발급 가이드 보기</TextButton>
           </div>
         </section>
       )}
@@ -189,17 +211,28 @@ export function KmleCpxHomeScreen({ viewModel: vm, onStart, onOpenHistory, onSta
           {preparingMock && <CircularProgressIndicator size={20} strokeWidth={2} ariaLabel="모의고사 준비 중" />}
         </div>
       </section>
-
-      <div className="cpx-row cpx-gap-8" role="group" aria-label="보기">
-        <FilterChip selected={!browseAll} onClick={() => setBrowseAll(false)} label="증상별" />
-        <FilterChip selected={browseAll} onClick={() => setBrowseAll(true)} label="전체 케이스" />
       </div>
 
-      {!browseAll ? (
+      <div className="cpx-home__main">
+      <div className="cpx-row cpx-gap-8" role="group" aria-label="보기">
+        <FilterChip selected={entry != null || !browseAll} onClick={() => setBrowseAll(false)} label="증상별" />
+        <FilterChip selected={entry == null && browseAll} onClick={() => { if (entry) clearStationEntry(); setBrowseAll(true) }} label="전체 케이스" />
+      </div>
+
+      {entry && browseAll && <TextButton onClick={() => setBrowseAll(false)}>연결된 임상표현 보기</TextButton>}
+      {entry || !browseAll ? (
+        <>
+        <OutlinedTextField value={stationQuery} onValueChange={(value) => { if (entry) clearStationEntry(); setStationQuery(value); setStationGroup('') }} label="임상표현 검색" singleLine />
+        {!entry && <div className="cpx-row cpx-wrap cpx-gap-6" role="group" aria-label="계통별 임상표현">
+          <FilterChip selected={!stationGroup} onClick={() => setStationGroup('')} label="전체" />
+          {groupedPresentations(presentations ?? []).map(([label]) => <FilterChip key={label} selected={stationGroup === label} onClick={() => setStationGroup(label)} label={label} />)}
+        </div>}
+        <p className="type-body-small cpx-muted" role="status">{`${new Set(stationGroups.flatMap(([, ps]) => ps.map((p) => p.id))).size}개 임상표현`}</p>
+        {
         presentations == null ? <LoadingRow />
-          : presentations.length === 0 ? <p className="type-body-large cpx-muted">표시할 증상이 없습니다.</p>
-            : [...groupBy(presentations, (it) => it.category)].map(([category, group]) => (
-              <section key={`header_${category}`} className="cpx-col cpx-gap-10" data-category={category}>
+          : stationGroups.length === 0 ? <p className="type-body-large cpx-muted">표시할 증상이 없습니다.</p>
+            : stationGroups.map(([category, group]) => (
+              <section key={`header_${category}`} className="cpx-col cpx-gap-10 cpx-card-group" data-category={category}>
                 <GroupHeader text={category} />
                 {group.map((p) => (
                   <PresentationCard
@@ -212,7 +245,8 @@ export function KmleCpxHomeScreen({ viewModel: vm, onStart, onOpenHistory, onSta
                   />
                 ))}
               </section>
-            ))
+            ))}
+        </>
       ) : (
         <>
           <OutlinedTextField value={query} onValueChange={setQuery} label="증상, 진료과, 나이로 찾기" singleLine />
@@ -220,7 +254,7 @@ export function KmleCpxHomeScreen({ viewModel: vm, onStart, onOpenHistory, onSta
             <>
               <p className="type-body-small cpx-muted" data-testid="cpx-case-count">{`${filtered.length}개 케이스 · 진단은 채점 후에 공개됩니다`}</p>
               {[...groupBy(filtered, (it) => it.system)].map(([system, group]) => (
-                <section key={`system_${system}`} className="cpx-col cpx-gap-10" data-system={system}>
+                <section key={`system_${system}`} className="cpx-col cpx-gap-10 cpx-card-group" data-system={system}>
                   <GroupHeader text={`${systemLabel(system)} (${group.length})`} />
                   {group.map((row) => (
                     <CaseRowCard
@@ -237,6 +271,7 @@ export function KmleCpxHomeScreen({ viewModel: vm, onStart, onOpenHistory, onSta
           )}
         </>
       )}
+      </div>
 
       {pendingLaunch != null && (
         <DoorNoteDialog
@@ -254,6 +289,8 @@ export function KmleCpxHomeScreen({ viewModel: vm, onStart, onOpenHistory, onSta
           onStart={() => {
             const launch = pendingLaunch
             setPendingLaunch(null)
+            if (ktIsBlank(geminiKey) && (entry || vm.voiceBackend.value === 'demo')) { setKeyRequiredLaunch(launch); return }
+            if (entry) vm.updateVoiceBackend('gemini')
             onStart(launch)
           }}
           onAnotherPatient={pendingRetry == null ? null : () => {
@@ -263,6 +300,11 @@ export function KmleCpxHomeScreen({ viewModel: vm, onStart, onOpenHistory, onSta
           onDismiss={() => setPendingLaunch(null)}
         />
       )}
+      {keyRequiredLaunch && <CpxWebsiteKeyDialog
+        onSettings={() => { setKeyRequiredLaunch(null); onOpenSettings?.() }}
+        onDemo={() => { const launch = keyRequiredLaunch; setKeyRequiredLaunch(null); vm.updateVoiceBackend('demo'); onStart(launch) }}
+        onDismiss={() => setKeyRequiredLaunch(null)}
+      />}
       {loadError != null && <LoadFailureDialog message={loadError} onDismiss={() => setLoadError(null)} />}
     </div>
   )

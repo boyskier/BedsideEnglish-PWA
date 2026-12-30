@@ -5,7 +5,8 @@
 //
 // Screens owned by other UX docs (ONB, HOME, PRAC, LIVE, FB, SRS, LAB, HIST, SET, CPX) plug in
 // through `ShellScreenRegistry`; until a screen is ported its slot renders `NotPortedScreen`.
-import { useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { PeAtlasDialog } from '@/app/screens/atlas/PeAtlasScreen'
 import {
   AlertDialog, Button, FloatingActionButton, IconButton, NavigationBar, Scaffold, SnackbarHost,
   TextButton, TopAppBar, buildMainTabs,
@@ -92,6 +93,7 @@ export function MainAppScaffold({ viewModel: vm, shell, screens = {}, updateCont
   const kmleMock = useFlow(vm.kmleMock)
   const onboardingCompleted = useFlow(vm.onboardingCompleted)
   const anchorsRef = useRef(new Map<string, HTMLElement>())
+  const [showPeAtlas, setShowPeAtlas] = useState(false)
 
   useEffect(() => shell.attach(), [shell])
   // F29: never reload into a new build mid-session.
@@ -159,6 +161,7 @@ export function MainAppScaffold({ viewModel: vm, shell, screens = {}, updateCont
       }
       actions={
         <>
+          {(koreanCpx || effective !== 'EVERYDAY_ENGLISH') && <IconButton icon="Accessibility" contentDescription={koreanCpx ? '신체진찰 아틀라스' : 'P/E Atlas'} onClick={() => setShowPeAtlas(true)} />}
           {effective === 'ALL_FEATURES' && (
             <IconButton ref={anchor('HELP')} icon="HelpOutline" contentDescription={t('Guide')} tint="var(--color-primary)" onClick={() => shell.openGuide()} />
           )}
@@ -191,7 +194,9 @@ export function MainAppScaffold({ viewModel: vm, shell, screens = {}, updateCont
 
   return (
     <div className="shell-root" data-screen="Main" data-tab={state.currentTab} data-route={pathSegment(screen, state.currentTab)}>
-      <Scaffold topBar={topBar} bottomBar={bottomBar} floatingActionButton={fab} snackbarHost={<SnackbarHost hostState={shell.snackbarHostState} />}>
+      {showPeAtlas && <PeAtlasDialog lang={koreanCpx ? 'ko' : 'en'} onDismiss={() => setShowPeAtlas(false)} />}
+      {/* PWA-ONLY (ANDROID_ODDITIES CPX-PC-1): on a wide window the CPX tabs move into a side rail. */}
+      <Scaffold className={koreanCpx && bottomBar != null ? 'shell-scaffold--cpx' : undefined} topBar={topBar} bottomBar={bottomBar} floatingActionButton={fab} snackbarHost={<SnackbarHost hostState={shell.snackbarHostState} />}>
         <div className="shell-content" data-tab-content={tabContent}>
           {renderSlot(screens, tabContent, props)}
           {activeSession.isActive && (
@@ -237,12 +242,13 @@ export function useBrowserShellHistory(shell: ShellController, basePath: string,
     let guarded = false
     const sync = () => {
       const seg = pathSegment(shell.screen(), shell.value.currentTab)
-      const path = `${basePath.replace(/\/?$/, '/')}${seg}`
-      const want = shell.canHandleBack()
+      const pathname = `${basePath.replace(/\/?$/, '/')}${seg}`
+      const path = pathname + win.location.search + win.location.hash
+      const want = shell.canHandleBack() || win.document.querySelector('.md-scrim [aria-modal="true"]') != null
       if (want && !guarded) {
         win.history.pushState({ shellGuard: true }, '', path)
         guarded = true
-      } else if (win.location.pathname !== path) {
+      } else if (win.location.pathname !== pathname) {
         win.history.replaceState(win.history.state, '', path)
       }
     }
@@ -270,6 +276,9 @@ export function useBrowserShellHistory(shell: ShellController, basePath: string,
     const offState = shell.state.subscribe(sync)
     const offInputs = shell.inputsVersion.subscribe(sync)
     win.addEventListener('popstate', onPop)
-    return () => { offState(); offInputs(); win.removeEventListener('popstate', onPop) }
+    // Dialogs such as the Atlas can open over Home without changing a shell route.
+    const observer = new MutationObserver(sync)
+    observer.observe(win.document.body, { childList: true, subtree: true })
+    return () => { observer.disconnect(); offState(); offInputs(); win.removeEventListener('popstate', onPop) }
   }, [shell, basePath, win])
 }

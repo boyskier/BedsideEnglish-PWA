@@ -9,6 +9,7 @@ import type { AudioIO, AudioResult } from '@/domain/voice/AudioIO'
 import { AUDIO_CAPTURE_SAMPLE_RATE, AUDIO_PLAYBACK_SAMPLE_RATE } from '@/domain/voice/AudioIO'
 import type { RealtimeSocket, RealtimeSocketFactory, RealtimeSocketListener, RealtimeSocketRequest } from '@/domain/voice/RealtimeSocket'
 import { GeminiLiveClient } from '@/domain/voice/GeminiLiveClient'
+import { KmleCpx } from '@/domain/analysis/KmleCpx'
 import type { VoiceClient } from '@/domain/voice/VoiceClient'
 import type { LivePlatform } from '@/state/live/LiveSessionRuntime'
 import type { MainViewModel } from '@/state/MainViewModel'
@@ -45,8 +46,53 @@ export function pcm16ToFloat32(pcm: Uint8Array): Float32Array<ArrayBuffer> {
 
 const WORKLET = `class Tap extends AudioWorkletProcessor { process(inputs) { const ch = inputs[0] && inputs[0][0]; if (ch) this.port.postMessage(ch.slice(0)); return true } } registerProcessor('bse-mic-tap', Tap)`
 
+/** Small lead-in when starting a fresh playback burst so Web Audio does not clip the current render quantum. */
+const PLAYBACK_LEAD_IN_SECONDS = 0.02
+
+export interface BrowserAudioIOOptions {
+  /**
+   * Mirrors Android `AudioIO.startRecording(enhanceForSpeech)`:
+   * - `false` (default, live session): disables browser/OS AEC, NS, and AGC so the OS does not switch
+   *   speaker output into muffled telephony/voice-call DSP mode (`VoiceSessionSafety` already gates
+   *   the mic while the AI speaks).
+   * - `true` (`AttemptRecorder` single-phrase capture): enables speech enhancement when no AI audio is playing.
+   */
+  enhanceForSpeech?: boolean
+}
+
+function createAudioContext(sampleRate?: number): AudioContext {
+  if (sampleRate != null) {
+    try {
+      return new AudioContext({ sampleRate, latencyHint: 'interactive' })
+    } catch {
+      // Fallback for browsers that reject a non-hardware AudioContext sampleRate.
+    }
+  }
+  return new AudioContext()
+}
+
+export function buildMicConstraints(enhanceForSpeech: boolean): MediaStreamConstraints {
+  return {
+    audio: {
+      echoCancellation: enhanceForSpeech,
+      noiseSuppression: enhanceForSpeech,
+      autoGainControl: enhanceForSpeech,
+      channelCount: 1,
+    },
+  }
+}
+
+async function openMicStream(enhanceForSpeech: boolean): Promise<MediaStream> {
+  try {
+    return await navigator.mediaDevices.getUserMedia(buildMicConstraints(enhanceForSpeech))
+  } catch {
+    return await navigator.mediaDevices.getUserMedia({ audio: true })
+  }
+}
+
 /** getUserMedia + AudioWorklet capture and a gapless playback queue. */
 export class BrowserAudioIO implements AudioIO {
+  private readonly enhanceForSpeech: boolean
   private ctx: AudioContext | null = null
   private stream: MediaStream | null = null
   private node: AudioWorkletNode | null = null
@@ -54,10 +100,14 @@ export class BrowserAudioIO implements AudioIO {
   private playHead = 0
   private sources = new Set<AudioBufferSourceNode>()
 
+  constructor(options: BrowserAudioIOOptions = {}) {
+    this.enhanceForSpeech = options.enhanceForSpeech ?? false
+  }
+
   async startRecording(onChunk: (chunk: Uint8Array) => void, onError: (message: string) => void): Promise<AudioResult> {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } })
-      const ctx = new AudioContext()
+      const stream = await openMicStream(this.enhanceForSpeech)
+      const ctx = createAudioContext()
       await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' })))
       const source = ctx.createMediaStreamSource(stream)
       const node = new AudioWorkletNode(ctx, 'bse-mic-tap')
@@ -84,8 +134,9 @@ export class BrowserAudioIO implements AudioIO {
   }
 
   playAudio(pcm: Uint8Array): AudioResult {
+    if (pcm.length < 2) return { ok: true }
     try {
-      const ctx = this.playCtx ?? (this.playCtx = new AudioContext())
+      const ctx = this.playCtx ?? (this.playCtx = createAudioContext(AUDIO_PLAYBACK_SAMPLE_RATE))
       if (ctx.state === 'suspended') void ctx.resume()
       const samples = pcm16ToFloat32(pcm)
       const buffer = ctx.createBuffer(1, samples.length, AUDIO_PLAYBACK_SAMPLE_RATE)
@@ -93,7 +144,8 @@ export class BrowserAudioIO implements AudioIO {
       const src = ctx.createBufferSource()
       src.buffer = buffer
       src.connect(ctx.destination)
-      const at = Math.max(ctx.currentTime, this.playHead)
+      const now = ctx.currentTime
+      const at = this.playHead > now ? this.playHead : now + PLAYBACK_LEAD_IN_SECONDS
       src.start(at)
       this.playHead = at + buffer.duration
       this.sources.add(src)
@@ -166,8 +218,9 @@ export function browserLivePlatform(): LivePlatform {
   })
   return {
     audioIO: () => new BrowserAudioIO(),
-    createProviderClient: (provider: string, apiKey: string): VoiceClient => {
-      if (provider === 'gemini') return new GeminiLiveClient(apiKey, browserRealtimeSocketFactory)
+    createProviderClient: (provider: string, apiKey: string, mode: string): VoiceClient => {
+      // The Korean CPX patient is pinned to Korean speech and transcription (VoiceManager.kt newClient).
+      if (provider === 'gemini') return new GeminiLiveClient(apiKey, browserRealtimeSocketFactory, { languageCode: mode === KmleCpx.SESSION_MODE ? 'ko-KR' : '' })
       throw new Error(`The ${provider} live voice transport is not available in this build.`)
     },
     holdWakeLock(hold: boolean) {

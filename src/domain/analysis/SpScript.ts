@@ -51,7 +51,32 @@ const KO_INTENT = [
   '보도록하', '만져', '만지겠', '눌러', '누르겠', '누를게', '두드', '들어보', '들어볼', '청진', '재볼', '재보겠',
   '재겠', '측정', '해보세요', '해주세요', '해보시겠', '해볼게', '보여주', '누워', '누우세요', '앉아', '앉으세요',
   '일어서', '따라해', '따라오', '움직여', '벌려', '감아', '떠보', '뻗어', '쥐어', '밀어', '당겨', '비춰', '비추',
+  '쉬어보', '쉬어주', '쉬어볼', '들이마셔', '들이쉬', '내쉬어', '대볼게', '대보겠', '대겠',
 ]
+
+/**
+ * Korean particles and fillers a learner may put between the words of a multi-word trigger:
+ * "폐를 청진", "가슴에 청진기", "폐 쪽 소리". Only these may sit between the words, so a trigger
+ * still needs its own words in order and does not match across unrelated speech.
+ */
+const KO_JOINER = '(?:을|를|이|가|은|는|에|의|도|좀|쪽|에서|쪽에|쪽을|쪽도|부위|부위를|부분|부분을)?'
+
+const koTriggerCache = new Map<string, RegExp>()
+
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+/** A Korean trigger as a pattern over squashed text: its words in order, optional particles between. */
+function koTriggerPattern(trigger: string): RegExp {
+  let re = koTriggerCache.get(trigger)
+  if (re == null) {
+    const words = trigger.toLowerCase().trim().split(JAVA_WS_RUN).filter((w) => w.length > 0)
+    re = new RegExp(words.map(escapeRegExp).join(KO_JOINER))
+    koTriggerCache.set(trigger, re)
+  }
+  return re
+}
 const EN_INTENT = [
   'examine', 'exam', 'let me', "i'll", 'i will', "i'm going to", 'i am going to', 'going to', 'check', 'listen',
   'feel', 'press', 'look', 'take', 'measure', 'can you', 'could you', 'please',
@@ -91,6 +116,44 @@ function vitalsIsEmpty(v: SpScriptVitals): boolean {
 function takePositive(n: number): number | null {
   return n > 0 ? n : null
 }
+
+const NEGATION = /\b(no|not|never|none|nothing|neither|nor|without|denies|denied)\b|n['’]t\b/i
+const LEADING_ANSWER = /^\s*(no|yes|nope|not really)\s*[,.;:!]\s*/i
+const SEGMENT_BREAK = /[.;!?]|\b(?:but|though|although|however|except|yet|while)\b/i
+// "can't / couldn't / won't" describe a symptom ("I can't sleep"), not an absent one.
+const OPENING_NEGATION = /\b(no|not|never|none|nothing|neither|nor|denies|denied)\b|(?<!ca|could|wo|would)n['’]t\b/i
+/** Things whose absence is itself a finding: "didn't help", "haven't eaten", "no vaccines", "can't remember". */
+const ABSENCE_IS_A_FINDING = new RegExp(
+  '\\b(help(s|ed|ing)?|work(s|ed|ing)?|improv\\w*|better|reliev\\w*|relief|able|unable|eat(s|en|ing)?|ate|drink(s|ing)?|drank|drunk|' +
+    'sleep(s|ing)?|slept|urinat\\w*|pee(d|ing)?|void(s|ed|ing)?|bowel movements?|stools?|poop\\w*|pass(ed)? (gas|wind|stool|urine)|' +
+    'periods?|menstrua\\w*|vaccin\\w*|immuni[sz]\\w*|shots?|walk\\w*|mov(e|ed|es|ing)|remember\\w*|recall\\w*|know|sure)\\b',
+  'i',
+)
+const LIST_SEPARATOR = /,|;|\b(or|nor|and|but)\b/i
+const PERSPECTIVE_TOPIC = new RegExp(
+  String.raw`\b(ideas?|concerns?|expectations?|hopes)\b` +
+    String.raw`|\b(thoughts?|beliefs?|suspicions?|theor(y|ies))\s+(on|about|of)\s+(the\s+|his\s+|her\s+|my\s+)?(cause|illness|condition|diagnosis|problem|symptoms?)\b` +
+    String.raw`|\b(main|biggest|patient'?s?|parent'?s?|parental|family'?s?|caregiver'?s?)\s+(worr(y|ies)|fears?)\b` +
+    String.raw`|\b(patient'?s?|parent'?s?|parental|family'?s?)\s+(thoughts?|beliefs?|suspicions?)\b` +
+    String.raw`|\bthoughts?\s+on\s+what\b|^(worries|fears)\b`,
+  'i',
+)
+const CLINICAL_THOUGHTS = /suicid|self[- ]?harm|homicid/i
+const OPENING_TOPIC = /^\s*opening\b/i
+
+/** Marks an English script row whose absent facts are given one at a time, only when named. */
+const EN_ABSENT_TAG = '(say each "no" only when the doctor names that item)'
+
+/**
+ * What stands in for the left-out pure-negative rows: anything not listed is absent, and is
+ * answered in natural words, only the item asked. Mirrors KmleCpx's `absentDefault`.
+ */
+const EN_ABSENT_DEFAULT = 'Any symptom, illness, medicine, habit or exposure not listed here is something you do not have. ' +
+  'If the doctor asks about one directly, answer just that one, briefly and naturally ("No, I haven\'t.", "I don\'t smoke.", "Nothing like that."), ' +
+  'never with a list of other things you don\'t have. If you truly would not know, say "I\'m not sure."'
+
+/** Marks an English script row holding the patient's own idea, concern or expectation. */
+const EN_PERSPECTIVE_TAG = '(only when the doctor asks exactly this)'
 
 export const SpScript = {
   CASE_KEY,
@@ -184,7 +247,7 @@ export const SpScript = {
     if (korean) {
       const text = squash(turn)
       if (!KO_INTENT.some((it) => text.includes(squash(it)))) return []
-      return list.filter((m) => m.triggersKo.some((t) => ktIsNotBlank(t) && text.includes(squash(t)))).map((m) => m.id)
+      return list.filter((m) => m.triggersKo.some((t) => ktIsNotBlank(t) && koTriggerPattern(t).test(text))).map((m) => m.id)
     }
     const text = ' ' + turn.toLowerCase().replace(JAVA_WS_RUN, ' ') + ' '
     if (!EN_INTENT.some((it) => text.includes(it))) return []
@@ -196,16 +259,92 @@ export const SpScript = {
     return maneuverIds.flatMap((id) => script.exam.filter((it) => it.maneuver === id))
   },
 
+  // ── Row kinds ──────────────────────────────────────────────────────────────────────────
+
+  /**
+   * Whether a script answer says something is absent alongside anything else ("No heavy lifting,
+   * intense workouts, or falls."). Authored rows bundle the pertinent negatives a checklist wants,
+   * and a live patient reads such a row out whole the moment its topic is touched; both patient
+   * prompts (English and Korean) tag these rows so each absent fact waits for its own question.
+   * A lone "No, never." is not tagged.
+   */
+  listsAbsentFacts(answer: string): boolean {
+    return NEGATION.test(answer) && LIST_SEPARATOR.test(answer.replace(LEADING_ANSWER, ''))
+  },
+
+  /**
+   * Whether a script answer only lists things that are absent ("No nosebleeds, no crusting in my
+   * nose, and no facial pain.", "I do not have HIV, I do not take steroids, and I do not have
+   * diabetes."). Deliberately narrow, because a row wrongly judged absent loses a real finding:
+   * - it has to be a list of absences (listsAbsentFacts); a lone "I have never smoked." stays;
+   * - every sentence and every "but" part has to open with a negation within its first words, so
+   *   "I have lost 4 kg without trying to diet" or "Bright red blood, not frothy" stay;
+   * - nothing in it may be something whose absence is itself a finding ("Tylenol didn't help",
+   *   "I haven't eaten or drunk anything", "He has not received any vaccines").
+   *
+   * The Korean CPX patient prompt leaves these rows out: a live voice model reads a matching row out
+   * whole, and a row it never sees cannot be volunteered. A question about anything not in the
+   * script already gets a short "아니요", which is exactly what these rows would have said.
+   */
+  onlyAbsentFacts(answer: string): boolean {
+    if (!SpScript.listsAbsentFacts(answer) || ABSENCE_IS_A_FINDING.test(answer)) return false
+    const segments = answer.replace(LEADING_ANSWER, '').split(SEGMENT_BREAK).map((s) => s.trim()).filter((s) => /\p{L}/u.test(s))
+    return segments.every((segment) => {
+      const comma = segment.indexOf(',')
+      const clause = (comma < 0 ? segment : segment.slice(0, comma)).trim()
+      const opening = clause.split(JAVA_WS_RUN).slice(0, 5).join(' ')
+      return OPENING_NEGATION.test(opening)
+    })
+  },
+
+  /**
+   * Whether a script topic is the patient's own idea, concern or expectation ("Patient concerns",
+   * "Thoughts on the cause", "Expectations for today's visit"), which the learner has to elicit one
+   * by one. Psychiatric history ("Suicidal thoughts", "Fear of falling") is a symptom, not this.
+   */
+  isPatientPerspective(topic: string): boolean {
+    return PERSPECTIVE_TOPIC.test(topic) && !CLINICAL_THOUGHTS.test(topic)
+  },
+
   // ── Prompt blocks ──────────────────────────────────────────────────────────────────────
 
-  /** The scripted answers for the English standard patient, appended to its hidden-information block. */
+  EN_ABSENT_TAG,
+  EN_ABSENT_DEFAULT,
+  EN_PERSPECTIVE_TAG,
+
+  /** The authored "Opening statement" row: what the patient says when first asked why they came. */
+  openingStatement(script: SpScriptScript): string | null {
+    return script.history.find((it) => OPENING_TOPIC.test(it.topic))?.answer ?? null
+  },
+
+  /**
+   * The scripted answers and exam reactions for the English standard patient. The opening
+   * statement is left out (the prompt states it as the reason for the visit), and rows that list
+   * absent facts or hold the patient's own thoughts are tagged, so each fact waits for its own
+   * question. Every row is given as a memory, not a line to read: a live voice model otherwise
+   * recites the matching row whole.
+   */
   englishPatientBlock(script: SpScriptScript, maneuvers: ReadonlyMap<string, SpScriptManeuver> = new Map()): string {
     let sb = ''
-    if (script.history.length > 0) {
-      sb += '\n\nSCRIPTED ANSWERS — the facts of this case, one per topic. Give a fact only when the doctor asks about that topic, in your own casual words, and never contradict it. '
-      sb += 'Anything not covered here or above gets a short "No" or "I\'m not sure" — do not invent symptoms. '
-      sb += 'If your Ideas above name a medical diagnosis you were never told, you do not know that term: voice it as a vague lay worry, as the answers here do.\n'
-      for (const it of script.history) sb += '- ' + it.topic + ': ' + it.answer + '\n'
+    // Rows that only list what is absent are left out, as in the Korean CPX patient
+    // (KmleCpx.buildPatientPrompt): a live model recites a matching row whole ("No fever, no
+    // chills, no night sweats"), and what it never sees it cannot volunteer. The default line
+    // below answers each of those items when the doctor names it.
+    const rows = script.history.filter((it) =>
+      !OPENING_TOPIC.test(it.topic) && (SpScript.isPatientPerspective(it.topic) || !SpScript.onlyAbsentFacts(it.answer)))
+    if (script.history.some((it) => !OPENING_TOPIC.test(it.topic))) {
+      sb += '\n\nYOUR ANSWERS — the facts of this case. They are your memories, not lines to read. '
+      sb += 'Pick only the one fact the question asks about and say it briefly in your own casual words; a line that holds several facts is never said whole. '
+      sb += 'Never contradict these facts or invent symptoms.\n'
+      sb += `- ${EN_ABSENT_DEFAULT}\n`
+      sb += `- ${EN_ABSENT_TAG}: the things this line says you do not have are each said only when the doctor names that item, and only that item.\n`
+      sb += `- ${EN_PERSPECTIVE_TAG}: your own thoughts, worries or hopes. Say it only when the doctor asks exactly that.\n`
+      for (const fact of rows) {
+        sb += '- ' + fact.topic + ': ' + fact.answer
+        if (SpScript.isPatientPerspective(fact.topic)) sb += ' ' + EN_PERSPECTIVE_TAG
+        else if (SpScript.listsAbsentFacts(fact.answer)) sb += ' ' + EN_ABSENT_TAG
+        sb += '\n'
+      }
     }
     if (script.exam.length > 0) {
       sb += '\nPHYSICAL EXAM — the doctor may describe examining you. React only as below; never state objective findings (sounds, measurements) yourself.\n'

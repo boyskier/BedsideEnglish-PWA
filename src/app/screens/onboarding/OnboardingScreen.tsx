@@ -4,7 +4,7 @@
 // own temporary display language (never persisted; RTL only for Arabic) while the main app stays
 // English. API-key drafts live in component memory only (never storage, URL or the step
 // checkpoint); the verified key is persisted by MainViewModel.completeOnboardingWithGeminiKey.
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Button, CircularProgressIndicator, DropdownMenu, DropdownMenuItem, IconButton, InlineDisclosure,
   LinearProgressIndicator, OutlinedButton, OutlinedTextField, TextButton, Collapse,
@@ -21,12 +21,28 @@ import { DemoTour } from '@/domain/analysis/DemoTour'
 import { PronunciationEngine } from '@/domain/analysis/PronunciationEngine'
 import { ProviderStatus } from '@/domain/api/ModelsFetcher'
 import { IllegalArgumentException } from '@/domain/api/JvmExceptions'
+import { Telemetry } from '@/domain/analysis/Telemetry'
 import { useOnboardingPlatform } from './OnboardingPlatform'
+import { OriginMoveArrivalNotice } from '@/pwa/originMove/OriginMoveBanner'
+import { KEY_GUIDE_URL_EN, KEY_GUIDE_URL_KO } from '@/app/screens/cpx/KmleCpxHomeScreen'
+import { clearKeyReturn, isKeyReturnPending, markKeyLinkOpened } from '@/pwa/keyReturn'
+import { KeyReturnCard, connectExtraCopy, looksLikeCopiedKey, type PasteProblem } from './KeyReturnCard'
 import './onboarding.css'
 
 /** OnboardingScreen.kt:117 */
 export const GEMINI_API_KEY_URL = 'https://aistudio.google.com/apikey'
 const TOTAL_STEPS = 3
+
+// PWA-ONLY setup funnel (DRIFT_LOG 2026-11-14): fixed names and enum values only — never the key,
+// its length or any typed text. Android's OnboardingScreen.kt sends the same events.
+const SETUP_STEP_NAMES = ['welcome', 'preview', 'connect'] as const
+type SetupEntry = 'first_run' | 'connect_only'
+type SetupKeyVia = 'paste' | 'type'
+const SETUP_CHECK_RESULT: Partial<Record<ProviderStatus, string>> = {
+  [ProviderStatus.VERIFIED]: 'verified',
+  [ProviderStatus.INVALID_KEY]: 'invalid_key',
+  [ProviderStatus.ERROR]: 'error',
+}
 
 interface OnboardingLanguage { code: string; label: string }
 
@@ -114,6 +130,15 @@ function OnboardingWizard({
   const [activationError, setActivationError] = useState(false)
   const [isFinishing, setIsFinishing] = useState(false)
   const completionGate = useRef(false)
+  const entry: SetupEntry = startAtConnect ? 'connect_only' : 'first_run'
+  // The submitted draft whose provider result has not been reported yet (one event per submit).
+  const pendingCheck = useRef<{ key: string; via: SetupKeyVia } | null>(null)
+  // PWA-ONLY (ANDROID_ODDITIES ONB-KEY-1): the learner has been to AI Studio, so the connect step
+  // starts with one paste button. That button also finishes; the contract's own controls do not.
+  const [returned, setReturned] = useState(() => isKeyReturnPending(Date.now()))
+  const [pasteProblem, setPasteProblem] = useState<PasteProblem | null>(null)
+  const finishWhenVerified = useRef<string | null>(null)
+  const returnTracked = useRef(false)
 
   const normalizedKey = UnlockSheet.normalizePastedGeminiKey(tempGeminiKey)
   const verification = submittedKey === normalizedKey ? verificationMap.get('gemini') : undefined
@@ -130,26 +155,66 @@ function OnboardingWizard({
     if (!startAtConnect) viewModel.updateOnboardingStep(step)
   }, [step, startAtConnect, viewModel])
 
+  useEffect(() => {
+    if (step === 2 && isKeyReturnPending(Date.now())) {
+      returnTracked.current = true
+      Telemetry.track('setup_step_viewed', { step: 'connect_returned', entry })
+    } else {
+      Telemetry.track('setup_step_viewed', { step: SETUP_STEP_NAMES[step] ?? 'connect', entry })
+    }
+  }, [step, entry])
+
+  useEffect(() => {
+    if (step !== 2) return
+    const onVisible = () => {
+      if (returnTracked.current || document.visibilityState !== 'visible' || !isKeyReturnPending(Date.now())) return
+      returnTracked.current = true
+      Telemetry.track('setup_step_viewed', { step: 'connect_returned', entry })
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [step, entry])
+
+  // PWA-ONLY: each step starts at its top. Android gives every step its own scroll state; here the
+  // page itself scrolls, so the next step would otherwise open part-way down.
+  useLayoutEffect(() => { document.documentElement.scrollTop = 0 }, [step, returned])
+
+  const verificationStatus = verification?.status
+  useEffect(() => {
+    const pending = pendingCheck.current
+    if (pending === null || submittedKey !== pending.key || verificationStatus === undefined) return
+    const result = SETUP_CHECK_RESULT[verificationStatus]
+    if (result === undefined) return
+    pendingCheck.current = null
+    Telemetry.track('setup_key_check', { result, via: pending.via, entry })
+  }, [verificationStatus, submittedKey, entry])
+
   function editKey(value: string) {
     setTempGeminiKey(value)
     setSubmittedKey(null)
     setShowFormatError(false)
     setActivationError(false)
+    setPasteProblem(null)
+    finishWhenVerified.current = null
+    pendingCheck.current = null
     viewModel.clearProviderVerification('gemini')
   }
 
-  function verifyDraft(draft: string = tempGeminiKey) {
+  function verifyDraft(draft: string = tempGeminiKey, via: SetupKeyVia = 'type') {
     if (completionGate.current) return
     const clean = UnlockSheet.normalizePastedGeminiKey(draft)
     setTempGeminiKey(clean)
     setActivationError(false)
     if (!UnlockSheet.looksLikeGeminiKey(clean)) {
+      pendingCheck.current = null
       setSubmittedKey(null)
       setShowFormatError(true)
       viewModel.clearProviderVerification('gemini')
+      Telemetry.track('setup_key_check', { result: 'format_error', via, entry })
       return
     }
     setShowFormatError(false)
+    pendingCheck.current = { key: clean, via }
     setSubmittedKey(clean)
     viewModel.verifyProviderKey('gemini', clean)
   }
@@ -170,6 +235,7 @@ function OnboardingWizard({
     if (!claimCompletion()) return
     try {
       viewModel.completeOnboardingWithDemo(tempL1)
+      Telemetry.track('setup_completed', { method: 'demo', entry })
       if (everydayOnly) {
         viewModel.startEverydayDemoSession()
       } else {
@@ -188,6 +254,8 @@ function OnboardingWizard({
     if (!claimCompletion()) return
     try {
       viewModel.completeOnboardingWithGeminiKey(normalizedKey, tempL1)
+      clearKeyReturn()
+      Telemetry.track('setup_completed', { method: 'gemini_key', entry })
       onComplete()
     } catch (e) {
       if (!(e instanceof IllegalArgumentException)) throw e
@@ -198,6 +266,38 @@ function OnboardingWizard({
       viewModel.clearProviderVerification('gemini')
       releaseCompletion()
     }
+  }
+
+  // The one-tap paste saves the key as soon as Google accepts it (no second "Save key" tap).
+  const finishRef = useRef(finishWithVerifiedKey)
+  finishRef.current = finishWithVerifiedKey
+  useEffect(() => {
+    if (!isVerified || finishWhenVerified.current !== submittedKey) return
+    finishWhenVerified.current = null
+    finishRef.current()
+  }, [isVerified, submittedKey])
+
+  function openAiStudio() {
+    Telemetry.track('setup_key_link_opened', { entry })
+    markKeyLinkOpened(Date.now())
+    platform.openExternal(GEMINI_API_KEY_URL)
+    setReturned(true)
+  }
+
+  // navigator.clipboard.readText() runs inside the tap (iOS user-gesture rule).
+  function pasteAndFinish() {
+    platform.readClipboardText().then((text) => {
+      const pasted = UnlockSheet.normalizePastedGeminiKey(text)
+      editKey('')
+      if (looksLikeCopiedKey(pasted)) {
+        verifyDraft(pasted, 'paste')
+        finishWhenVerified.current = pasted
+        return
+      }
+      // Whatever else was on the clipboard is not shown, kept or sent.
+      if (pasted.trim() !== '') Telemetry.track('setup_key_check', { result: 'format_error', via: 'paste', entry })
+      setPasteProblem('not_a_key')
+    }, () => setPasteProblem('unreadable'))
   }
 
   const goBack = () => {
@@ -298,15 +398,28 @@ function OnboardingWizard({
             onKeyChange={editKey}
             onToggleKeyVisibility={() => setShowKey((v) => !v)}
             onSubmit={() => verifyDraft()}
-            onOpenAiStudio={() => platform.openExternal(GEMINI_API_KEY_URL)}
+            onOpenAiStudio={openAiStudio}
+            language={normalizeLanguageCode(tempUiLanguage)}
+            returned={returned}
+            isIos={platform.isIos()}
+            pasteProblem={pasteProblem}
+            onPasteAndFinish={pasteAndFinish}
+            keyGuide={normalizeLanguageCode(tempUiLanguage) === 'ko'
+              ? { label: '키 발급 가이드 보기', url: KEY_GUIDE_URL_KO }
+              : { label: 'Step-by-step key guide', url: KEY_GUIDE_URL_EN }}
+            onOpenKeyGuide={(url) => platform.openExternal(url)}
             onPaste={() => {
-              // navigator.clipboard.readText() runs inside the tap (iOS user-gesture rule); a
-              // denied read leaves the draft unchanged.
+              // A denied read leaves the draft unchanged; anything that is not a key only fills the
+              // field and is not sent to Google. PWA-ONLY: both now say what to do next.
               platform.readClipboardText().then((text) => {
                 const pasted = UnlockSheet.normalizePastedGeminiKey(text)
                 editKey(pasted)
-                if (UnlockSheet.looksLikeGeminiKey(pasted)) verifyDraft(pasted)
-              }, () => {})
+                if (looksLikeCopiedKey(pasted)) verifyDraft(pasted, 'paste')
+                else {
+                  if (pasted.trim() !== '') Telemetry.track('setup_key_check', { result: 'format_error', via: 'paste', entry })
+                  setPasteProblem('not_a_key')
+                }
+              }, () => setPasteProblem('unreadable'))
             }}
           />
         )}
@@ -365,6 +478,8 @@ function WelcomeStep({ everydayOnly, selectedLanguage, onSelectLanguage, selecte
         <Icon name="Lock" contentDescription={null} size={16} tint="var(--color-primary)" />
         <span>{t('onboarding.v2.welcome_trust')}</span>
       </p>
+      {/* PWA-ONLY (DRIFT_LOG 2026-12-05): only on the new address, for history left at the old one. */}
+      <OriginMoveArrivalNotice language="en" />
       <ul className="onb-chips">
         {chips.map((label) => <li key={label} className="onb-chip type-label-medium">{label}</li>)}
       </ul>
@@ -595,15 +710,23 @@ function PreviewMetric({ label }: { label: string }) {
 // @android ConnectGeminiStep
 function ConnectGeminiStep({
   everydayOnly, apiKey, showKey, showFormatError, activationError, verificationStatus, onKeyChange, onToggleKeyVisibility,
-  onSubmit, onOpenAiStudio, onPaste,
+  onSubmit, onOpenAiStudio, keyGuide, onOpenKeyGuide, onPaste, language, returned, isIos, pasteProblem, onPasteAndFinish,
 }: {
   everydayOnly: boolean; apiKey: string; showKey: boolean; showFormatError: boolean; activationError: boolean
   verificationStatus: ProviderStatus | null; onKeyChange: (v: string) => void; onToggleKeyVisibility: () => void
   onSubmit: () => void; onOpenAiStudio: () => void; onPaste: () => void
+  /** PWA-ONLY (ONB-KEY-1). */
+  language: string; returned: boolean; isIos: boolean; pasteProblem: PasteProblem | null; onPasteAndFinish: () => void
+  /** PWA-ONLY secondary link to our screenshot guide; Korean when the temporary display language is ko. */
+  keyGuide: { label: string; url: string }; onOpenKeyGuide: (url: string) => void
 }) {
   const t = useT()
+  const extra = connectExtraCopy(language, t)
   return (
-    <div className="onb-step" data-testid="onb-connect">
+    <div className="onb-step" data-testid="onb-connect" data-returned={returned}>
+      {returned && (
+        <KeyReturnCard copy={extra} isIos={isIos} problem={pasteProblem} status={activationError ? ProviderStatus.ERROR : verificationStatus} onPaste={onPasteAndFinish} />
+      )}
       <p className="onb-recommended type-label-small" data-order="recommended">{t('onboarding.v2.recommended')}</p>
       <h1 className="onb-title type-headline-small" data-order="title">{everydayOnly ? 'Connect live AI conversations' : t('onboarding.v2.connect_title')}</h1>
       <p className="onb-body type-body-large" data-order="body">
@@ -626,6 +749,10 @@ function ConnectGeminiStep({
         </OutlinedButton>
       </div>
       <p className="onb-external-note type-body-small" data-order="external-note">{t('onboarding.v2.external_note')}</p>
+      {extra.noCard && <p className="onb-no-card type-body-medium" data-testid="onb-no-card">{extra.noCard}</p>}
+      <div className="onb-key-guide">
+        <TextButton data-testid="onb-key-guide" onClick={() => onOpenKeyGuide(keyGuide.url)}>{keyGuide.label}</TextButton>
+      </div>
       <SetupInstruction number="2" text={t('onboarding.v2.setup_copy')} />
       <SetupInstruction number="3" text={t('onboarding.v2.setup_paste')} />
       <div data-order="key-field">
@@ -654,11 +781,12 @@ function ConnectGeminiStep({
         />
       </div>
       <div className="onb-paste-row" data-order="paste">
-        <TextButton onClick={onPaste}>
+        <OutlinedButton fullWidth shape={12} onClick={onPaste}>
           <Icon name="ContentPaste" contentDescription={null} size={18} />
-          <span>{t('onboarding.v2.paste')}</span>
-        </TextButton>
+          <span className="onb-bold">{t('onboarding.v2.paste')}</span>
+        </OutlinedButton>
       </div>
+      {!returned && pasteProblem && <p className="onb-paste-problem type-body-small" role="alert">{extra.problem[pasteProblem]}</p>}
       <div data-order="status-card">
         <VerificationStatusCard verificationStatus={verificationStatus} activationError={activationError} />
       </div>

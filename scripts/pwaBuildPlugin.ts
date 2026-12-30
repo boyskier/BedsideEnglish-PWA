@@ -3,6 +3,7 @@
 // service worker (cache name + precache list). Without a changed sw.js byte the browser would
 // never see a new build as "waiting".
 import type { Plugin } from 'vite'
+import { readdirSync } from 'node:fs'
 
 export function pwaBuildPlugin(): Plugin {
   // VITE_BUILD_VERSION pins the number in CI; otherwise seconds since the epoch (monotonic).
@@ -15,6 +16,9 @@ export function pwaBuildPlugin(): Plugin {
     generateBundle(_options, bundle) {
       const precache = Object.keys(bundle).filter((file) => file.startsWith('assets/') && !file.endsWith('.map'))
       precache.push('manifest.webmanifest', 'icons/app-192.png', 'icons/apple-touch-icon-180.png')
+      // The Atlas is authored bundled content, usable offline even before its first opening.
+      precache.push('content/pe_atlas/pe_atlas.json', ...readdirSync(new URL('../public/pe-atlas-renderer/', import.meta.url))
+        .filter((name) => name.endsWith('.js')).sort().map((name) => `pe-atlas-renderer/${name}`))
       this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ versionCode, priority: 0 }) + '\n' })
       this.emitFile({ type: 'asset', fileName: 'pwa-precache.json', source: JSON.stringify({ versionCode, precache }) })
     },

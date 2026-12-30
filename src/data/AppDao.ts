@@ -14,7 +14,7 @@
 // Flow-returning Room queries return a Flow<T> (below): it runs the query when subscribed and
 // again after any committed transaction that changed one of its tables (Room InvalidationTracker).
 import {
-  ALL_STORES, InvalidationTracker, ROWID_FIELD, ROWID_INDEX, Tables, promisifyRequest, transactionDone,
+  ALL_STORES, InvalidationTracker, openTransaction, ROWID_FIELD, ROWID_INDEX, Tables, promisifyRequest, transactionDone,
   type Unsubscribe,
 } from './db'
 import {
@@ -196,7 +196,7 @@ export class AppDao {
    */
   async withTransaction<R>(block: (dao: AppDao) => Promise<R>, stores: readonly string[] = ALL_STORES, mode: IDBTransactionMode = 'readwrite'): Promise<R> {
     if (this.scope) return block(this)
-    const tx = this.db.transaction([...stores], mode)
+    const tx = await openTransaction(this.db, stores, mode)
     const ctx = new TxContext(tx, new Set())
     const done = transactionDone(tx)
     let result: R
@@ -217,7 +217,7 @@ export class AppDao {
 
   private async run<R>(stores: readonly string[], mode: IDBTransactionMode, body: (ctx: TxContext) => Promise<R>): Promise<R> {
     if (this.scope) return body(this.scope)
-    const tx = this.db.transaction([...stores], mode)
+    const tx = await openTransaction(this.db, stores, mode)
     const ctx = new TxContext(tx, new Set())
     const done = transactionDone(tx)
     let result: R

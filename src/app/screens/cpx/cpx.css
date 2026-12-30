@@ -155,6 +155,17 @@
   display: flex; flex-direction: column; gap: 14px; min-height: 100dvh; box-sizing: border-box;
   padding: calc(24px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left));
 }
+/* PWA-ONLY (CPX-KEY-1): both ways to start stay in view; the key page */
+.cpx-onboarding--intro { padding-bottom: 0; }
+.cpx-onboarding__actions {
+  position: sticky; bottom: 0; margin-top: auto; margin-inline: -24px; display: flex; flex-direction: column; gap: 8px;
+  padding: 12px 24px calc(16px + env(safe-area-inset-bottom)); background: var(--color-background); border-top: 1px solid var(--color-outline-variant);
+}
+.cpx-connect__back { margin: -12px 0 -8px -12px; }
+.cpx-connect h1:focus { outline: none; }
+.cpx-connect__address { overflow-wrap: anywhere; }
+.cpx-connect-card { border-radius: 16px; padding: 16px; background: var(--color-primary-container); color: var(--color-on-primary-container); }
+.cpx-connect-card h2, .cpx-connect-card p { margin: 0; }
 .cpx-onboarding__features { border-radius: 16px; padding: 16px; border: 1px solid var(--color-outline-variant); background: var(--color-surface); color: var(--color-on-surface); }
 
 /* §2.9–§2.11 study and OSCE */
@@ -166,3 +177,99 @@
 .cpx-osce-missed { border-radius: 12px; padding: 12px; background: var(--color-error-container); color: var(--color-on-error-container); }
 .cpx-osce-note { border-radius: 12px; padding: 12px; border: 1px solid var(--color-outline-variant); background: var(--color-surface); color: var(--color-on-surface); }
 .cpx-osce-step { align-items: flex-start; width: 100%; }
+/* Website destination is kept visible through first-run setup. */
+.cpx-entry-notice { padding: 16px; margin-block: 8px; border: 2px solid var(--color-primary); border-radius: 12px; background: var(--color-surface); color: var(--color-on-surface); overflow-wrap: anywhere; }
+.cpx-entry-notice p { margin-block: 8px; }
+.cpx-entry-notice summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; color: var(--color-primary); }
+.cpx-entry-notice button { min-height: 48px; }
+
+/* ---------------------------------------------------------------------------------------------
+   PWA-ONLY (ANDROID_ODDITIES CPX-PC-1): wide-window (PC) layout of the Korean CPX surfaces.
+   Below 1024px nothing here applies and every screen is the Android column, unchanged: the layout
+   wrappers are `display: contents`, so their children stay items of the parent column. DOM order,
+   copy and behaviour are identical at every width; only the arrangement changes.
+   --------------------------------------------------------------------------------------------- */
+.cpx-home__top, .cpx-home__main, .cpx-result__aside, .cpx-result__main { display: contents; }
+
+@media (min-width: 1024px) {
+  .cpx-screen { width: 100%; max-width: 1360px; margin-inline: auto; box-sizing: border-box; padding: 24px 32px 32px; }
+  .cpx-screen--narrow { max-width: 880px; }
+
+  /* S45 home: the intro (hero + stats), the free-key card and the mock exam form a header band across
+     the top; the station browser uses the full width below it. */
+  .cpx-home { gap: 20px; }
+  .cpx-home__top, .cpx-home__main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .cpx-home__top { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 12px; align-items: stretch; }
+  .cpx-home__top:has(> .cpx-free-key) { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); }
+  .cpx-home__top > .cpx-entry-notice { grid-column: 1 / -1; margin-block: 0; }
+  .cpx-home__top > .cpx-hero, .cpx-home__top > .cpx-free-key, .cpx-home__top > .cpx-mock-card { display: flex; flex-direction: column; }
+  .cpx-home__top > .cpx-hero > :last-child, .cpx-home__top > .cpx-free-key > :last-child, .cpx-home__top > .cpx-mock-card > :last-child { margin-top: auto; padding-top: 10px; }
+  .cpx-home__main > .md-textfield { max-width: 560px; }
+
+  /* Station / case / OSCE skill lists: a card grid under each group header. */
+  .cpx-card-group { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+  .cpx-card-group > .cpx-group-header { grid-column: 1 / -1; }
+  .cpx-card { transition: border-color 120ms, box-shadow 120ms; }
+  .cpx-card:not(:disabled):hover { border-color: var(--color-primary); box-shadow: 0 1px 6px color-mix(in srgb, var(--color-scrim) 14%, transparent); }
+  .cpx-card--station { min-height: 76px; align-items: flex-start; }
+
+  /* S53 study list: the two entry cards side by side, the stations in a three-up grid. */
+  .cpx-study { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; align-items: stretch; }
+  .cpx-study > * { grid-column: 1 / -1; }
+  .cpx-study > .cpx-osce-entry { grid-column: span 3; }
+  .cpx-study > .cpx-card--study { grid-column: span 2; }
+
+  /* S54 study sheet: title and practice button across the top, the rubric cards in two columns. */
+  .cpx-study-sheet { display: block; column-count: 2; column-gap: 16px; }
+  .cpx-study-sheet > * { break-inside: avoid; margin-bottom: 12px; }
+  .cpx-study-sheet > :first-child { column-span: all; }
+  .cpx-study-sheet > .md-btn--full { column-span: all; width: auto; max-width: 360px; margin-bottom: 16px; }
+  .cpx-study-sheet > .cpx-spacer-24 { display: none; }
+
+  /* S46 history: record cards in a grid. */
+  .cpx-history { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 10px; align-content: start; }
+  .cpx-history > :not(.cpx-card) { grid-column: 1 / -1; }
+
+  /* S47 result: score summary on the left, the item-by-item checklist on the right. */
+  .cpx-result__bar { width: 100%; max-width: 1360px; margin-inline: auto; box-sizing: border-box; padding: 12px 24px 4px; }
+  .cpx-result__scroll {
+    display: grid; grid-template-columns: minmax(340px, 5fr) minmax(0, 7fr); column-gap: 24px; align-items: start;
+    width: 100%; max-width: 1360px; margin-inline: auto; box-sizing: border-box; padding: 0 32px;
+  }
+  .cpx-result__aside, .cpx-result__main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .cpx-result__main > .md-btn--full { width: auto; align-self: flex-end; min-width: 200px; }
+
+  /* S49 problem sheet dialog: the sheet on the left, scope and switches on the right. */
+  .md-dialog.cpx-door-dialog { max-width: 960px; padding: 28px 32px; }
+  .cpx-door-dialog .cpx-dialog__body {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: repeat(6, auto) 1fr;
+    column-gap: 28px; max-height: min(72dvh, 680px); align-items: start;
+  }
+  .cpx-door-dialog .cpx-dialog__body > :first-child { grid-column: 1; grid-row: 1 / span 7; }
+  .cpx-door-dialog .cpx-dialog__body > :not(:first-child) { grid-column: 2; }
+  .cpx-door-actions { flex-direction: row; align-items: center; justify-content: flex-end; gap: 8px; }
+  .cpx-door-actions > .md-btn--full { width: auto; }
+  .cpx-door-actions > .md-btn--full:first-child { order: 2; }
+  .cpx-door-actions > .md-btn--full:nth-child(2) { order: 1; }
+  .cpx-door-actions > .cpx-row { order: 0; margin-right: auto; }
+
+  /* S48 first run, S50/S51 mock exam, S52 peer: a readable centred column. */
+  .cpx-onboarding__actions { position: static; margin: 8px 0 0; padding: 0 0 24px; border-top: 0; }
+  .cpx-onboarding { max-width: 760px; margin-inline: auto; padding-top: 48px; }
+  .cpx-mock-lobby { max-width: 880px; margin-inline: auto; width: 100%; padding: 24px 32px; }
+  .cpx-peer__bar, .cpx-peer__body, .cpx-peer__footer { width: 100%; max-width: 960px; margin-inline: auto; box-sizing: border-box; }
+
+  /* In-station conversation (ActiveSessionView, kmle_cpx only): bars keep their full-width colour,
+     their content and the transcript sit in a centred 960px column. */
+  .live-root[data-kmle="true"] > :not(.md-scrim):not(.live-banner) { padding-inline: max(16px, calc(50% - 480px)); }
+}
+
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  /* Three intro cards are too narrow here: the free-key card drops to its own row under hero | mock. */
+  .cpx-home__top:has(> .cpx-free-key) { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+  .cpx-home__top > .cpx-free-key { grid-column: 1 / -1; grid-row: 2; }
+}
+
+@media (min-width: 1440px) {
+  .cpx-study-sheet { column-count: 3; }
+}

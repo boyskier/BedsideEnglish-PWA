@@ -1,3 +1,4 @@
+import { PeAtlasLinks } from '@/app/screens/atlas/PeAtlasScreen'
 // Port of ui/screens/FeedbackScreen.kt (FEEDBACK.md): the single post-session report. Section
 // order, default expansion, banner queue, copy and thresholds follow the Kotlin source at d014394.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -66,6 +67,7 @@ export function FeedbackScreen({ viewModel: vm, evaluation, onNavigateBack, onNa
   const openBookAids = useFlow(vm.lastCompletedOpenBookAids)
   const phrasebookAids = useFlow(vm.lastCompletedPhrasebookAids)
   const presentationLaunch = useFlow(vm.lastCompletedPresentationLaunch)
+  const examManeuvers = useFlow(vm.lastCompletedExamManeuvers)
   const analysisBackend = useFlow(vm.analysisBackend)
   const audioClips = useFlow(vm.lastCompletedAudioClips)
   const correctionDecisions = useFlow(vm.correctionDecisions)
@@ -224,6 +226,7 @@ export function FeedbackScreen({ viewModel: vm, evaluation, onNavigateBack, onNa
           <>
             <MisconceptionReviewBlock vm={vm} evaluation={evaluation} allowDeepReview />
             <ChecklistContent evaluation={evaluation} checklistItems={checklistItems} empathyMarkers={empathyMarkers} />
+            <PeAtlasLinks maneuvers={examManeuvers} lang="en" title={t('Physical exam techniques in this case')} />
             <SoapBlock vm={vm} evaluation={evaluation} saved={soapSaved} onSavedChange={setSoapSaved} expandLabel={expandLabel} collapseLabel={collapseLabel} />
           </>
         )

@@ -10,6 +10,7 @@ import { useFlow } from '@/state/useFlow'
 import type { MainViewModel } from '@/state/MainViewModel'
 import { LifetimeStatsEngine, localTodayEpochDay } from '@/domain/analysis/LifetimeStats'
 import './home.css'
+import { HomeScreenTip } from '@/pwa/HomeScreenTip'
 
 export interface EverydayDashboardScreenProps {
   viewModel: MainViewModel
@@ -42,6 +43,9 @@ export function EverydayDashboardScreen({
         <h1 className="type-headline-medium home-black">{t('Everyday English')}</h1>
         <p className="type-body-large home-muted">{t('Build confidence through real-life conversations, focused listening, and speaking practice.')}</p>
       </div>
+
+      {/* PWA-ONLY (DRIFT_LOG 2026-11-14): iPhone/iPad Safari "Add to Home Screen" tip. */}
+      <HomeScreenTip savedSessionCount={completedSessions.length} />
 
       <section className="home-everyday-hero" data-everyday-item="hero">
         <span className="home-everyday-hero__pill">

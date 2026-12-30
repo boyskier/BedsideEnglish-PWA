@@ -166,7 +166,8 @@ export class VoiceManager implements VoiceClientListener {
     this.usesLiveMicrophone = shouldStartLiveMicrophone(opts.isMock, opts.apiKey)
     this.microphoneInitializationComplete = !this.usesLiveMicrophone
     this.client = this.newClient()
-    this.selectedVoice = VoiceCatalog.randomVoice(this.provider, VoiceCatalog.genderConstraintFor(this.mode, opts.caseJson ?? '{}'))
+    // A Korean CPX station draws only from the calm Gemini voices (VoiceCatalog.GEMINI_CALM_VOICES).
+    this.selectedVoice = VoiceCatalog.randomVoice(this.provider, VoiceCatalog.genderConstraintFor(this.mode, opts.caseJson ?? '{}'), undefined, this.mode)
     this.activeSystemPrompt = opts.systemPrompt
     this.activeVoice = this.selectedVoice
     this.sceneTransitionGate = this.usesLiveMicrophone

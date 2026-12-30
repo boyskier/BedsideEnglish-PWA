@@ -18,7 +18,7 @@ export function KmleCpxHistoryScreen({ viewModel: vm }: { viewModel: MainViewMod
   const [confirmDelete, setConfirmDelete] = useState<SessionEntity | null>(null)
 
   return (
-    <div className="cpx-screen cpx-gap-10" data-testid="cpx-history">
+    <div className="cpx-screen cpx-history cpx-gap-10" data-testid="cpx-history">
       <h1 className="type-title-large cpx-black">CPX 채점 기록</h1>
       {rows.length === 0 && (
         <p className="type-body-large cpx-muted">아직 기록이 없습니다. 홈에서 증상을 골라 첫 스테이션을 시작해 보세요.</p>

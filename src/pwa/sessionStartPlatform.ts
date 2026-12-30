@@ -4,6 +4,7 @@
 // user gesture that triggered the session start. Notification permission is asked only for an
 // installed (standalone) PWA and never awaited.
 import type { SessionStartPlatform } from '@/app/shell/ShellController'
+import { buildMicConstraints } from './liveSessionPlatform'
 
 export function browserSessionStartPlatform(openMicrophoneHelp: () => void, win: Window = window): SessionStartPlatform {
   let granted = false
@@ -23,11 +24,13 @@ export function browserSessionStartPlatform(openMicrophoneHelp: () => void, win:
     hasMicrophonePermission: () => granted,
     requestMicrophone() {
       if (!nav.mediaDevices?.getUserMedia) return Promise.resolve(false)
-      return nav.mediaDevices.getUserMedia({ audio: true }).then((stream) => {
-        stream.getTracks().forEach((t) => t.stop())
-        granted = true
-        return true
-      }, () => false)
+      return nav.mediaDevices.getUserMedia(buildMicConstraints(false))
+        .catch(() => nav.mediaDevices.getUserMedia({ audio: true }))
+        .then((stream) => {
+          stream.getTracks().forEach((t) => t.stop())
+          granted = true
+          return true
+        }, () => false)
     },
     requestNotificationPermissionIfNeeded() {
       try {

@@ -15,6 +15,11 @@ import {
 import { ErrorDialog, type ErrorDialogContent } from '@/domain/analysis/ErrorDialog'
 import { Telemetry } from '@/domain/analysis/Telemetry'
 import { DemoTour } from '@/domain/analysis/DemoTour'
+import {
+  USAGE_ANALYTICS_SETTING_KEY,
+  isUsageAnalyticsEnabled,
+  setUsageAnalyticsEnabled,
+} from '@/pwa/usageAnalytics'
 import type { Launch as PresentationLaunch } from '@/domain/analysis/PresentationBuilder'
 // ONB section imports
 import { ktTrim, toDoubleOrNull, toIntOrNull } from '@/lib/kt'
@@ -203,6 +208,9 @@ export class MainViewModel {
   // @android MainViewModel.lastCompletedPresentationLaunch
   readonly _lastCompletedPresentationLaunch = new MutableStateFlow<PresentationLaunch | null>(null)
   readonly lastCompletedPresentationLaunch: StateFlow<PresentationLaunch | null> = this._lastCompletedPresentationLaunch.asStateFlow()
+  // @android MainViewModel.lastCompletedExamManeuvers
+  readonly _lastCompletedExamManeuvers = new MutableStateFlow<string[]>([])
+  readonly lastCompletedExamManeuvers = this._lastCompletedExamManeuvers.asStateFlow()
   // @android MainViewModel.lastKmleResult
   readonly _lastKmleResult = new MutableStateFlow<KmleCpxResult | null>(null)
   readonly lastKmleResult: StateFlow<KmleCpxResult | null> = this._lastKmleResult.asStateFlow()
@@ -291,6 +299,10 @@ export class MainViewModel {
       repository.getSetting('open_book_mic_policy', '') ||
       (repository.getSetting('open_book_auto_mute', 'true') === 'false' ? 'never' : 'reading')))
     this.openBookMicPolicy = this._openBookMicPolicy.asStateFlow()
+    const savedUsageAnalytics = repository.getSetting(USAGE_ANALYTICS_SETTING_KEY, '').trim()
+    if (savedUsageAnalytics) {
+      setUsageAnalyticsEnabled(!['false', '0', 'denied', 'off'].includes(savedUsageAnalytics.toLowerCase()))
+    }
   }
 
   /**
@@ -434,6 +446,7 @@ export class MainViewModel {
     s.lastCompletedTranscript.value = []
     s.lastCompletedAudioClips.value = new Map()
     this._lastCompletedPresentationLaunch.value = null
+    this._lastCompletedExamManeuvers.value = []
     s.deepClinicalReview.value = null
     s.sessionReflection.value = null
     s.postSessionMoment.value = null
@@ -1885,6 +1898,7 @@ export class MainViewModel {
     this.fb._lastCompletedOpenBookAids.value = openBookAidsUsed()
     this.fb._lastCompletedPhrasebookAids.value = new HistPhrasebookAidsUsed()
     this._postSessionState.lastCompletedAudioClips.value = new Map()
+    this._lastCompletedExamManeuvers.value = []
     this._importUiState.value = importUiState()
 
     if (!calibratedEval.evaluationLocked) {
@@ -2113,6 +2127,18 @@ export class MainViewModel {
   }
   // @android MainViewModel.isPracticeReminderEnabled
   isPracticeReminderEnabled(): boolean { return this.repository.getSetting('practice_reminder_enabled', 'false') === 'true' }
+  // @android MainViewModel.isUsageAnalyticsEnabled
+  isUsageAnalyticsEnabled(): boolean {
+    const raw = this.repository.getSetting(USAGE_ANALYTICS_SETTING_KEY, '').trim().toLowerCase()
+    if (raw === 'false' || raw === '0' || raw === 'denied' || raw === 'off') return false
+    if (raw === 'true' || raw === '1' || raw === 'granted' || raw === 'on') return true
+    return isUsageAnalyticsEnabled()
+  }
+  // @android MainViewModel.setUsageAnalyticsEnabled
+  setUsageAnalyticsEnabled(enabled: boolean): void {
+    this.repository.setSetting(USAGE_ANALYTICS_SETTING_KEY, enabled ? 'true' : 'false')
+    setUsageAnalyticsEnabled(enabled)
+  }
   // ==== end SET ====
 
   // ==== CPX Korean CPX — owned by docs/ux/CPX port; add members only inside this section ====

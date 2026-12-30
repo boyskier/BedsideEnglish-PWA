@@ -1,10 +1,13 @@
 // Port of ui/screens/PracticeExperienceScreen.kt (ONBOARDING.md §2.1-§2.3). English-fixed copy
 // (main-app `t`, uiLanguage "en"); the Korean CPX card is Korean verbatim.
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { Dialog, TextButton } from '@/ui/components'
 import { Icon, type MaterialIconName } from '@/ui/icons/Icon'
 import { useT } from '@/i18n'
 import { PracticeExperience } from '@/domain/ui/PracticeExperience'
+import { Telemetry } from '@/domain/analysis/Telemetry'
+import { normalizeLanguageCode } from '@/domain/ui/I18n'
+import { OriginMoveArrivalNotice } from '@/pwa/originMove/OriginMoveBanner'
 import './onboarding.css'
 
 interface ChoiceCopy {
@@ -64,6 +67,9 @@ function compactChoices(t: (k: string) => string): ChoiceCopy[] {
 // @android PracticeExperienceScreen
 export function PracticeExperienceScreen({ onSelect }: { onSelect: (experience: PracticeExperience) => void }) {
   const t = useT()
+  // PWA-ONLY setup funnel (DRIFT_LOG 2026-12-26): the first screen, so leaving here can be counted.
+  useEffect(() => { Telemetry.track('setup_step_viewed', { step: 'experience', entry: 'first_run' }) }, [])
+  const korean = normalizeLanguageCode(globalThis.navigator?.language ?? 'en') === 'ko'
   return (
     <main className="onb-experience" lang="en">
       <div className="onb-experience__column">
@@ -72,6 +78,10 @@ export function PracticeExperienceScreen({ onSelect }: { onSelect: (experience: 
         </div>
         <h1 className="onb-experience__heading type-headline-medium">What would you like to practice?</h1>
         <p className="onb-experience__body type-body-large">Choose what appears in the app. Your choice can be changed anytime in Settings.</p>
+        {/* PWA-ONLY (ANDROID_ODDITIES ONB-KEY-1): the screen is English, so say the same in Korean on Korean devices. */}
+        {korean && <p className="onb-experience__korean type-body-medium" lang="ko">어떤 연습을 할지 고르세요. 나중에 설정에서 바꿀 수 있어요.</p>}
+        {/* PWA-ONLY (DRIFT_LOG 2026-12-05): only on the new address; before a track is chosen, so both languages. */}
+        <OriginMoveArrivalNotice language="both" />
         <div className="onb-experience__cards">
           {fullChoices(t).map((c) => (
             <ExperienceChoiceCard key={c.experience} {...c} onClick={() => onSelect(c.experience)} />

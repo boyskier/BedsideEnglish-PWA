@@ -15,7 +15,7 @@
 // store. With a SecretVault they are persisted AES-GCM-encrypted under a non-extractable
 // WebCrypto key (Android: Keystore-backed EncryptedSharedPreferences); without one (no
 // WebCrypto) they stay in this page's memory only.
-import { WebStores, promisifyRequest, transactionDone } from './db'
+import { WebStores, openTransaction, promisifyRequest, transactionDone } from './db'
 import type { SecretVault } from './SecretVault'
 
 export type PrefValue =
@@ -63,7 +63,7 @@ export class Preferences {
   static async open(db: IDBDatabase | null, isVolatileKey: (key: string) => boolean = () => false, vault: SecretVault | null = null): Promise<Preferences> {
     const initial = new Map<string, PrefValue>()
     if (db) {
-      const tx = db.transaction([WebStores.PREFERENCES], 'readonly')
+      const tx = await openTransaction(db, [WebStores.PREFERENCES], 'readonly')
       const rows = await promisifyRequest(tx.objectStore(WebStores.PREFERENCES).getAll()) as PrefRecord[]
       for (const r of rows) {
         if (isVolatileKey(r.key)) continue
@@ -159,7 +159,7 @@ export class Preferences {
     this.writeQueue = this.writeQueue.catch(() => {}).then(async () => {
       if (touchesVault) await vault!.write(secretPuts, secretRemoves, clear)
       if (!clear && persistPuts.length === 0 && persistRemoves.length === 0) return
-      const tx = db.transaction([WebStores.PREFERENCES], 'readwrite')
+      const tx = await openTransaction(db, [WebStores.PREFERENCES], 'readwrite')
       const done = transactionDone(tx)
       const store = tx.objectStore(WebStores.PREFERENCES)
       if (clear) store.clear()

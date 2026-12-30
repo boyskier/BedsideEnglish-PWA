@@ -174,6 +174,11 @@ export function openAppDatabase(options: OpenOptions = {}): Promise<IDBDatabase>
       if (settled) return
       settled = true
       const db = request.result
+      // A connection the app closes itself (another tab upgrading, tests) must stay closed.
+      const close = db.close.bind(db)
+      const connection: Connection = { current: db, closedByApp: false, reopening: null, options }
+      db.close = () => { connection.closedByApp = true; if (connection.current !== db) connection.current.close(); close() }
+      connections.set(db, connection)
       db.onversionchange = () => {
         db.close()
         options.onVersionChange?.()
@@ -181,6 +186,53 @@ export function openAppDatabase(options: OpenOptions = {}): Promise<IDBDatabase>
       resolve(db)
     }
   })
+}
+
+// --- Reconnecting -------------------------------------------------------------------------------
+// PWA-ONLY (DRIFT_LOG 2026-12-26). iOS can drop the page's IndexedDB connection while the page stays
+// open; every later `db.transaction()` then throws InvalidStateError until a reload. Room has no such
+// state. Callers keep the connection they were given; openTransaction() swaps in a new one behind it.
+
+interface Connection { current: IDBDatabase; closedByApp: boolean; reopening: Promise<void> | null; options: OpenOptions }
+const connections = new WeakMap<IDBDatabase, Connection>()
+
+function reopen(connection: Connection, version: number): Promise<void> {
+  connection.reopening ??= new Promise<void>((resolve, reject) => {
+    const factory = connection.options.factory ?? globalThis.indexedDB
+    const request = factory.open(connection.options.name ?? WEB_DB_NAME, version)
+    // The data is gone (site data cleared): do not go on silently with an empty database.
+    request.onupgradeneeded = () => { request.transaction?.abort() }
+    request.onerror = () => reject(request.error)
+    request.onsuccess = () => {
+      const db = request.result
+      if (connection.closedByApp) { db.close(); reject(new DOMException('The database was closed', 'InvalidStateError')); return }
+      db.onversionchange = () => {
+        connection.closedByApp = true
+        db.close()
+        connection.options.onVersionChange?.()
+      }
+      connection.current = db
+      resolve()
+    }
+  }).finally(() => { connection.reopening = null })
+  return connection.reopening
+}
+
+/**
+ * `db.transaction(...)`, reconnecting once when the browser has dropped the connection. A healthy
+ * connection opens the transaction before this returns, so call order is unchanged. Nothing has run on a transaction that could not be opened, so
+ * the retry cannot repeat a write.
+ */
+export async function openTransaction(db: IDBDatabase, stores: readonly string[], mode: IDBTransactionMode): Promise<IDBTransaction> {
+  const connection = connections.get(db)
+  if (!connection) return db.transaction([...stores], mode)
+  try {
+    return connection.current.transaction([...stores], mode)
+  } catch (e) {
+    if (connection.closedByApp || (e as { name?: unknown } | null)?.name !== 'InvalidStateError') throw e
+    try { await reopen(connection, db.version) } catch { throw e }
+    return connection.current.transaction([...stores], mode)
+  }
 }
 
 export function deleteAppDatabase(name = WEB_DB_NAME, factory: IDBFactory = globalThis.indexedDB): Promise<void> {

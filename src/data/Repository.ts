@@ -1,6 +1,6 @@
 // Port of db/Repository.kt over IndexedDB (AppDao.ts) + Preferences.ts + LearnerAudioBlobStore.ts.
 //
-// Differences forced by the platform (see docs/port-notes/J-data.md):
+// Differences forced by the platform (see docs/legacy/port-notes/J-data.md):
 //  - `suspend fun` -> async; the synchronous settings API (getSetting/hasSetting/setSetting and the
 //    onboarding/Gemini helpers) stays synchronous over the in-memory Preferences cache, exactly like
 //    SharedPreferences; `flushSettings()` awaits persistence.
@@ -559,6 +559,30 @@ export class Repository {
 
   /** Change notifications for settings (OnSharedPreferenceChangeListener). */
   onSettingChanged(listener: (key: string | null) => void): () => void { return this.prefs.addListener(listener) }
+
+  // --- PWA-ONLY origin move (src/pwa/originMove, DRIFT_LOG 2026-12-05) ---
+
+  /** Credential settings (API keys) currently held. Only the origin-move handoff reads these. */
+  secretSettingsForOriginMove(): [string, string][] {
+    const out: [string, string][] = []
+    for (const [key, value] of this.prefs.getAll()) {
+      if (isSecretSettingKey(key) && value.type === 'string' && ktTrim(value.value).length > 0) out.push([key, value.value])
+    }
+    return out
+  }
+
+  /** Store credential settings handed over by the old origin (vault-encrypted like any key write). */
+  async importSecretSettingsFromOriginMove(entries: readonly (readonly [string, string])[]): Promise<void> {
+    const editor = this.prefs.edit()
+    for (const [key, value] of entries) if (isSecretSettingKey(key)) editor.putString(key, value)
+    editor.apply()
+    await this.prefs.flush()
+  }
+
+  /** Saved sessions on this origin, so a move never silently replaces existing history. */
+  async savedSessionCountForOriginMove(): Promise<number> {
+    return this.appDao.withTransaction(async (dao) => (await dao.getAllSessionsForBackup()).length, ROOM_TABLES, 'readonly')
+  }
 
   /**
    * Snapshot every portable piece of learner state. The name-based secret filter runs here and on

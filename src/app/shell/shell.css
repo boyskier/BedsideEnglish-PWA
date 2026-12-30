@@ -34,3 +34,18 @@
 .not-ported { padding: 24px 16px; color: var(--color-on-surface-variant); }
 .practice-reminder { position: sticky; bottom: 0; z-index: 2; width: 100%; border-radius: 12px 12px 0 0; padding: 10px 16px; display: flex; flex-direction: column; gap: 2px; background: var(--color-secondary-container); color: var(--color-on-secondary-container); box-shadow: 0 -2px 8px var(--color-scrim); }
 .practice-reminder p { margin: 0; }
+
+/* PWA-ONLY (ANDROID_ODDITIES CPX-PC-1): Korean CPX on a wide window — the two tabs become a side
+   rail under the top bar instead of a stretched bottom bar. A phone keeps the Android bottom bar. */
+@media (min-width: 1024px) {
+  .shell-scaffold--cpx > .md-scaffold__content { margin-left: 96px; }
+  .shell-scaffold--cpx > .md-scaffold__bottom { position: fixed; top: 64px; bottom: 0; left: 0; width: 96px; z-index: 9; }
+  .shell-scaffold--cpx .md-nav-bar {
+    flex-direction: column; justify-content: flex-start; align-items: stretch; box-sizing: border-box;
+    height: 100%; padding: 12px 0 16px; gap: 12px;
+    background: var(--color-background); border-right: 1px solid var(--color-outline-variant);
+  }
+  .shell-scaffold--cpx .md-nav-item { flex: none; padding: 4px 0; }
+  .shell-scaffold--cpx .md-nav-item__indicator { width: 56px; }
+  .shell-scaffold--cpx .md-scaffold__snackbar { position: fixed; left: 96px; right: 0; bottom: 16px; }
+}

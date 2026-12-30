@@ -4,6 +4,7 @@
 // preflight microphone meter (AudioIO + RECORD_AUDIO permission in CoachDialogs.kt).
 import { createContext, useContext, type ReactNode } from 'react'
 import { fetchLocaleText } from '@/i18n'
+import { isIosDevice } from '@/pwa/homeScreenTipEligibility'
 import type { LocaleTextLoader } from '@/domain/ui/I18n'
 
 /**
@@ -29,6 +30,8 @@ export interface OnboardingPlatform {
   openExternal(url: string): void
   /** `clipboard.getText()?.text.orEmpty()` — must be called inside the tap handler (iOS). */
   readClipboardText(): Promise<string>
+  /** iPhone or iPad, whichever browser. */
+  isIos(): boolean
   /** Loads `i18n/locales/<code>.json` for the wizard's temporary display language. */
   localeLoader: LocaleTextLoader
   micMeter(): MicMeter
@@ -102,8 +105,9 @@ export function browserMicMeter(win: Window = window): MicMeter {
 export const browserOnboardingPlatform: OnboardingPlatform = {
   openExternal(url) { window.open(url, '_blank', 'noopener') },
   readClipboardText() {
-    return navigator.clipboard?.readText ? navigator.clipboard.readText() : Promise.resolve('')
+    return navigator.clipboard?.readText ? navigator.clipboard.readText() : Promise.reject(new Error('clipboard unavailable'))
   },
+  isIos: () => isIosDevice(navigator),
   localeLoader: fetchLocaleText,
   micMeter: () => browserMicMeter(),
 }

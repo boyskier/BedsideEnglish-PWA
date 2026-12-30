@@ -40,24 +40,32 @@ export function VoiceWaveform({ level, active, reducedMotion, color = 'var(--col
   const target = active ? Math.min(1, Math.max(0, level)) : 0
   const [smoothed, setSmoothed] = useState(target)
   const [phase, setPhase] = useState(0)
-  const from = useRef({ value: target, at: 0 })
+  const targetRef = useRef(target)
+  targetRef.current = target
+  const smoothedRef = useRef(target)
   const width = 200
+  const canAnimate = !reducedMotion && typeof requestAnimationFrame === 'function'
 
-  // animateFloatAsState(tween(130, Linear)): glide from the current value to the new target.
+  // animateFloatAsState(tween(130, Linear)): glide toward the latest target. One long-lived frame
+  // loop reads the target from a ref — the browser mic tap reports a level every 128-sample render
+  // quantum (~8 ms), faster than a frame, so restarting a tween per level change cancelled every
+  // frame before it ran and left the bars flat while the learner spoke.
   useEffect(() => {
-    if (reducedMotion || typeof requestAnimationFrame !== 'function') { setSmoothed(target); return }
-    const start = performance.now()
-    from.current = { value: smoothed, at: start }
+    if (!canAnimate) return
     let raf = 0
+    let last = performance.now()
     const tick = (now: number) => {
-      const k = Math.min(1, (now - start) / SMOOTH_MS)
-      setSmoothed(from.current.value + (target - from.current.value) * k)
-      if (k < 1) raf = requestAnimationFrame(tick)
+      const k = Math.min(1, Math.max(0, now - last) / SMOOTH_MS)
+      last = now
+      const current = smoothedRef.current
+      const goal = targetRef.current
+      const next = Math.abs(goal - current) < 0.002 ? goal : current + (goal - current) * k
+      if (next !== current) { smoothedRef.current = next; setSmoothed(next) }
+      raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [target, reducedMotion])
+  }, [canAnimate])
 
   // rememberInfiniteTransition: 0 → 2π over 900 ms, restart — only while active and not reduced.
   useEffect(() => {
@@ -72,7 +80,8 @@ export function VoiceWaveform({ level, active, reducedMotion, color = 'var(--col
     return () => cancelAnimationFrame(raf)
   }, [active, reducedMotion])
 
-  const bars = waveformBars({ level: smoothed, active, reducedMotion, phase, width, height, barCount })
+  if (!canAnimate) smoothedRef.current = target
+  const bars = waveformBars({ level: canAnimate ? smoothed : target, active, reducedMotion, phase, width, height, barCount })
   return (
     <svg className={['live-waveform', className ?? ''].filter(Boolean).join(' ')} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none"
       width="100%" height={height} aria-hidden="true" data-shimmer={!reducedMotion && active ? 'on' : 'off'}

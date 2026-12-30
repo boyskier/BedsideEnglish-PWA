@@ -112,6 +112,8 @@ export function DemoNextDialog({ tourComplete, doneCount, totalCount, everyday, 
           ))}
         </ul>
         <Button fullWidth className="onb-demo__cta" onClick={onUnlockNow}>{everyday ? t('Connect live voice') : t('demo_next.cta_unlock')}</Button>
+        {/* PWA-ONLY (ANDROID_ODDITIES ONB-KEY-1): what connecting takes, before the tap. */}
+        <p className="onb-demo__cost type-body-small">Uses a free key from Google. No credit card is needed.</p>
         {(everyday || !tourComplete) && onNextDemoPatient != null && (
           <OutlinedButton fullWidth className="onb-demo__next" onClick={onNextDemoPatient}>
             {everyday ? t('Try another everyday scenario') : t('demo_next.cta_next').replace('{n}', String(totalCount - doneCount))}

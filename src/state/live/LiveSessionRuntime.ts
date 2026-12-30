@@ -1,3 +1,4 @@
+import { PeAtlas } from '@/domain/analysis/PeAtlas'
 // The live-session lifecycle of ui/MainViewModel.kt, ported for LIVE_SESSION.md and the matching
 // VM_OPERATIONS_A/B rows: session start (draft row before transport, generation ownership of every
 // voice callback), typed turns, mute / pause / manual end-of-turn, transcript persistence,
@@ -32,6 +33,7 @@ import { GuidedCueEngine } from '@/domain/analysis/GuidedCueEngine'
 import { Intelligibility } from '@/domain/analysis/Intelligibility'
 import { InvestigationResults, type InvestigationEvent } from '@/domain/analysis/InvestigationResults'
 import { KmleCpx } from '@/domain/analysis/KmleCpx'
+import { KmleCpxScorecard } from '@/domain/analysis/KmleCpxScorecard'
 import { LifetimeStatsEngine } from '@/domain/analysis/LifetimeStats'
 import { Milestones } from '@/domain/analysis/Milestones'
 import { InterviewPhaseTracker } from '@/domain/analysis/PhaseTracker'
@@ -43,6 +45,8 @@ import { ScoreDomains } from '@/domain/analysis/ScoreDomains'
 import { SpScript } from '@/domain/analysis/SpScript'
 import { SurvivalComposer } from '@/domain/analysis/SurvivalComposer'
 import { TomorrowToast } from '@/domain/analysis/TomorrowToast'
+import { trackUsageEvent } from '@/pwa/usageAnalytics'
+import { sessionStartFailureParams } from '@/pwa/sessionStartFailure'
 import { WrapUpDetector } from '@/domain/analysis/WrapUpDetector'
 import { toAnalysisMaps, toPythonRoleTranscriptJson, toPythonRoleTranscriptMaps, type TranscriptPair } from '@/domain/analysis/SessionMapper'
 import { localDateToday } from '@/domain/analysis/SayItProgressTracker'
@@ -523,6 +527,7 @@ export class LiveSessionRuntime implements SessionRuntime {
     this.vm._postSessionState.lastCompletedTranscript.value = []
     this.vm._postSessionState.lastCompletedAudioClips.value = new Map()
     this.vm._lastCompletedPresentationLaunch.value = null
+    this.vm._lastCompletedExamManeuvers.value = []
     this.vm._micMuted.value = false
     const casePace = (() => { try { return new JSONObject(ktIsBlank(caseJson) ? '{}' : caseJson).optDouble('playback_speed', Number.NaN) } catch { return Number.NaN } })()
     const startPlaybackSpeed = Number.isNaN(casePace) ? this.vm.defaultPlaybackSpeed.value : casePace
@@ -702,11 +707,22 @@ export class LiveSessionRuntime implements SessionRuntime {
           manager.stop()
           return
         }
+        trackUsageEvent('session_started', {
+          mode: mode.slice(0, 32),
+          analysis_domain: domain.slice(0, 32),
+          voice_backend: voiceBackendVal.slice(0, 24),
+        })
         if (manager.usesLiveMicrophone) this.platform.holdWakeLock?.(true)
         if (startPlaybackSpeed !== 1.0) manager.setSpeed(startPlaybackSpeed)
       } catch (e) {
         this.vm.sessionAids.settleBriefing(briefingDecision)
         if (this.generation === sessionGeneration) {
+          // PWA-ONLY (DRIFT_LOG 2026-11-14): enum reason only, never the error text.
+          trackUsageEvent('session_start_failed', {
+            mode: mode.slice(0, 32),
+            voice_backend: voiceBackendVal.slice(0, 24),
+            ...sessionStartFailureParams(e),
+          })
           this.generation = sessionGeneration + 1
           this.activeSupportsPreReadyTextQueue = false
           manager.stop()
@@ -1107,6 +1123,15 @@ export class LiveSessionRuntime implements SessionRuntime {
     // LIVEP: release a pending pre-visit gate and drop this session's answer sheets.
     this.vm.sessionAids.endSession()
     this.clearSceneTransitionState()
+    // Android kmleUngradedResult: reveal only after learner speech, never during a mock circuit.
+    if (state.mode === KmleCpx.SESSION_MODE && state.transcript.some(([r, t]) => r === 'doctor' && !ktIsBlank(t)) && KmleCpx.mockExamId(state.caseJson) === '') {
+      const session = KmleCpx.sessionCase(state.caseJson)
+      if (session != null) this.vm._lastKmleResult.value = {
+        sessionId: draftId ?? 0, caseName: state.caseName, createdAt: state.createdAt,
+        scorecard: KmleCpxScorecard.build(session, null), transcript: state.transcript,
+        analyzed: false, examReview: KmleCpx.examReview(session, state.transcript),
+      }
+    }
     this.vm._activeSession.value = activeSessionState()
     this.vm._playbackSpeed.value = 1.0
     this.vm._playbackSpeedExperimental.value = false
@@ -1450,6 +1475,7 @@ export class LiveSessionRuntime implements SessionRuntime {
         })
         if (mayPresentFeedback()) {
           this.vm._postSessionState.lastCompletedTranscript.value = state.transcript
+          this.vm._lastCompletedExamManeuvers.value = PeAtlas.examManeuvers(state.caseJson)
           this.vm._lastCompletedPresentationLaunch.value = PresentationBuilder.buildLaunch(new Map<string, unknown>([
             ['id', completedSessionId], ['mode', state.mode], ['case_name', state.caseName],
             ['raw_case_json', state.caseJson], ['raw_transcript', transcriptJson],

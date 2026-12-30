@@ -58,7 +58,12 @@ function speechTts(): TtsEngine {
 function webAudioPcm(pcm: Uint8Array, sampleRate: number, onComplete: () => void): PcmPlayback | null {
   if (pcm.length < 2) return null
   try {
-    const ctx = new AudioContext()
+    let ctx: AudioContext
+    try {
+      ctx = new AudioContext({ sampleRate, latencyHint: 'interactive' })
+    } catch {
+      ctx = new AudioContext()
+    }
     const samples = pcm16ToFloat32(pcm)
     const buffer = ctx.createBuffer(1, samples.length, sampleRate)
     buffer.copyToChannel(samples, 0)
@@ -113,7 +118,7 @@ export function browserSpeechPracticePlatform(): SpeechPracticePlatform {
     void navigator.permissions?.query({ name: 'microphone' as PermissionName }).then((s) => { micDenied = s.state === 'denied' }, () => {})
   } catch { /* Permissions API unavailable (older iOS): the Record tap prompts */ }
   return {
-    createCapture: () => new BrowserAudioIO(),
+    createCapture: () => new BrowserAudioIO({ enhanceForSpeech: true }),
     micPermissionGranted: () => !micDenied,
     async requestMicPermission() {
       try {

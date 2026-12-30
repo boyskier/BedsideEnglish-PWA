@@ -18,6 +18,7 @@ import { HttpConnection } from '@/domain/api/HttpConnection'
 import { NO_NETWORK_TRANSPORT, type HttpTransport } from '@/domain/api/HttpTransport'
 import { utf8Encode } from '@/domain/api/JvmBytes'
 import { JSONObject } from '@/lib/orgjson'
+import { trackUsageEvent } from '@/pwa/usageAnalytics'
 
 /** Telemetry.kt:35 */
 export const TelemetryConfig = {
@@ -208,11 +209,18 @@ class TelemetryImpl {
   /** Telemetry.kt:156 — record one event; no-op unless telemetry is fully active. */
   track(event: string, props: ReadonlyMap<string, unknown> | Readonly<Record<string, unknown>> = new Map()): void {
     try {
+      const entries = props instanceof Map ? [...props.entries()] : Object.entries(props)
+      const plainProps: Record<string, unknown> = {}
+      for (const [k, v] of entries) {
+        if (v !== null && v !== undefined) plainProps[k] = v
+      }
+      if (typeof window !== 'undefined') {
+        trackUsageEvent(event, plainProps, window)
+      }
       if (!this.active()) return
       this.ensureWorker()
       const merged = new JSONObject()
       for (const [k, v] of this.commonProps()) merged.put(k, v)
-      const entries = props instanceof Map ? [...props.entries()] : Object.entries(props)
       for (const [k, v] of entries) {
         if (v !== null && v !== undefined) merged.put(k, v)
       }

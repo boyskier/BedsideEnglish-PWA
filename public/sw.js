@@ -75,6 +75,7 @@ self.addEventListener('fetch', (event) => {
   const path = url.pathname.slice(scopePath.length)
   if (path === 'version.json' || path === 'sw.js') return
   if (request.mode === 'navigate') { event.respondWith(navigation(request)); return }
+  if (path.startsWith('pe-atlas-renderer/') || path === 'content/pe_atlas/pe_atlas.json') { event.respondWith(shellFirst(request)); return }
   if (path.startsWith('content/')) { event.respondWith(staleWhileRevalidate(request)); return }
   if (path.startsWith('assets/') || path.startsWith('icons/') || path === 'manifest.webmanifest') event.respondWith(shellFirst(request))
 })

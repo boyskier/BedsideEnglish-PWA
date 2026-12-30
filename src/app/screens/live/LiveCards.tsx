@@ -73,9 +73,14 @@ export function ReturnToPreviousCharacterBar({ role, onReturn }: { role: string;
   )
 }
 
+/** A translator whose listed keys come from [copy] (the Korean CPX sample, CPX-DEMO-1). */
+function withCopy<F extends (key: string) => string>(t: F, copy: Readonly<Record<string, string>> | undefined): (key: string) => string {
+  return copy == null ? t : (key: string) => copy[key] ?? t(key)
+}
+
 // @android DemoModeBanner
-export function DemoModeBanner() {
-  const t = useT()
+export function DemoModeBanner({ copy }: { copy?: Readonly<Record<string, string>> } = {}) {
+  const t = withCopy(useT(), copy)
   return (
     <div className="live-demo-banner" role="note">
       <Icon name="Info" contentDescription={null} size={16} />
@@ -85,16 +90,18 @@ export function DemoModeBanner() {
 }
 
 // @android SampleScenarioBadge
-export function SampleScenarioBadge() {
-  const t = useT()
+export function SampleScenarioBadge({ copy }: { copy?: Readonly<Record<string, string>> } = {}) {
+  const t = withCopy(useT(), copy)
   return <span className="live-badge live-badge--sample">{t('demo.sample.badge')}</span>
 }
 
 // @android SampleScenarioControls
-export function SampleScenarioControls({ nextLine, completedTurns, totalTurns, enabled, onNext, onFinish }: {
+export function SampleScenarioControls({ nextLine, completedTurns, totalTurns, enabled, onNext, onFinish, copy }: {
   nextLine: string | null; completedTurns: number; totalTurns: number; enabled: boolean; onNext: () => void; onFinish: () => void
+  /** Korean CPX stations replace the English sample copy (CPX-DEMO-1). */
+  copy?: Readonly<Record<string, string>>
 }) {
-  const t = useT()
+  const t = withCopy(useT(), copy)
   const completed = Math.min(Math.max(completedTurns, 0), Math.max(totalTurns, 0))
   const progress = totalTurns > 0 ? completed / totalTurns : 0
   return (

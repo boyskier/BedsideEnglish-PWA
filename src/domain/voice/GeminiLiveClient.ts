@@ -8,6 +8,7 @@
 // Top-level functions `dispatchGeminiCompletedTurn` and `parseGeminiLiveUsage` are the Kotlin's
 // internal pure helpers (GeminiLiveClient.kt:1054, :1075).
 import { ApiError } from '@/domain/api/ApiError'
+import { SafetyDisclaimerFilter } from '@/domain/analysis/SafetyDisclaimerFilter'
 import { ktIsBlank, ktIsNotBlank, ktTrim } from '@/lib/kt'
 import { JSONArray, JSONObject } from '@/lib/orgjson'
 import { DEFAULT_GEMINI_LIVE_MODEL, normalizeGeminiLiveModel, orderedGeminiLiveCandidates, TurnTranscriptBuffer } from './RealtimeProtocol'
@@ -68,7 +69,16 @@ export interface GeminiLiveClientOptions {
   setupTimeoutMillis?: number
   socketUpgradeTimeoutMillis?: number
   scheduler?: TimerScheduler
+  /**
+   * BCP-47 code ("ko-KR") the session is pinned to, for both the spoken reply and the input
+   * transcript. Only the Korean CPX track sets it; blank leaves the model to detect the language,
+   * as every English mode always has. (GeminiLiveClient.kt languageCode, Android 49191a7)
+   */
+  languageCode?: string
 }
+
+/** The boilerplate comes after the answer; this much of a turn is plenty to find it in. */
+const DISCLAIMER_WATCH_CHARS = 4_000
 
 export class GeminiLiveClient implements VoiceClient {
   static readonly LIVE_WS_URL = LIVE_WS_URL
@@ -80,6 +90,7 @@ export class GeminiLiveClient implements VoiceClient {
   private readonly setupTimeoutMillis: number
   private readonly socketUpgradeTimeoutMillis: number
   private readonly scheduler: TimerScheduler
+  private readonly languageCode: string
 
   private setupWatchdogJob: WatchdogJob | null = null
   private readonly pendingFrames: QueuedFrame[] = []
@@ -87,6 +98,13 @@ export class GeminiLiveClient implements VoiceClient {
   private readonly assistantTranscript = new TurnTranscriptBuffer()
   private readonly fallbackAssistantText = new TurnTranscriptBuffer()
   private pendingTurnUsage: VoiceApiUsage | null = null
+
+  // The provider's safety layer appends "this is not medical advice…" after the persona has
+  // spoken. The output transcript of the current turn is watched for it; from its first words on,
+  // the turn's remaining audio is dropped and the queued audio flushed, so the learner does not
+  // hear it. The transcript itself is cleaned by SafetyDisclaimerFilter as before.
+  private spokenThisTurn = ''
+  private disclaimerMuted = false
 
   private listener: VoiceClientListener | null = null
   private webSocket: RealtimeSocket | null = null
@@ -126,6 +144,7 @@ export class GeminiLiveClient implements VoiceClient {
     this.setupTimeoutMillis = options.setupTimeoutMillis ?? SETUP_TIMEOUT_MILLIS
     this.socketUpgradeTimeoutMillis = options.socketUpgradeTimeoutMillis ?? SOCKET_UPGRADE_TIMEOUT_MILLIS
     this.scheduler = options.scheduler ?? realTimerScheduler
+    this.languageCode = options.languageCode ?? ''
   }
 
   setListener(listener: VoiceClientListener): void {
@@ -442,14 +461,18 @@ export class GeminiLiveClient implements VoiceClient {
     setup.put('model', `models/${model}`)
     const generationConfig = new JSONObject()
     generationConfig.put('responseModalities', new JSONArray().put('AUDIO'))
-    generationConfig.put('speechConfig', new JSONObject().put('voiceConfig', new JSONObject().put(
+    const speechConfig = new JSONObject().put('voiceConfig', new JSONObject().put(
       'prebuiltVoiceConfig',
       new JSONObject().put('voiceName', ktIsBlank(voice) ? 'Puck' : voice),
-    )))
+    ))
+    if (ktIsNotBlank(this.languageCode)) speechConfig.put('languageCode', this.languageCode)
+    generationConfig.put('speechConfig', speechConfig)
     setup.put('generationConfig', generationConfig)
     setup.put('systemInstruction', new JSONObject().put('parts', new JSONArray().put(new JSONObject().put('text', systemPrompt))))
     // Empty config objects enable independent input and output audio transcription.
-    setup.put('inputAudioTranscription', new JSONObject())
+    const inputTranscription = new JSONObject()
+    if (ktIsNotBlank(this.languageCode)) inputTranscription.put('languageCodes', new JSONArray().put(this.languageCode))
+    setup.put('inputAudioTranscription', inputTranscription)
     setup.put('outputAudioTranscription', new JSONObject())
     const aad = new JSONObject()
     aad.put('disabled', false)
@@ -689,7 +712,16 @@ export class GeminiLiveClient implements VoiceClient {
     if (input != null) this.userTranscript.append(input.optString('text'))
     // An interruption event can carry the last output-transcription fragment. Keep it.
     const output = content.optJSONObject('outputTranscription')
-    if (output != null) this.assistantTranscript.append(output.optString('text'))
+    const fragment = output?.optString('text') ?? ''
+    if (output != null) this.assistantTranscript.append(fragment)
+    if (fragment.length !== 0 && !this.disclaimerMuted && this.spokenThisTurn.length < DISCLAIMER_WATCH_CHARS) {
+      this.spokenThisTurn += fragment
+      if (SafetyDisclaimerFilter.isDisclaimerOnset(this.spokenThisTurn)) {
+        this.disclaimerMuted = true
+        this.listener?.onAudioInterrupted?.()
+        this.listener?.onStatus('Gemini safety notice muted')
+      }
+    }
 
     const modelTurn = content.optJSONObject('modelTurn')
     const parts = modelTurn?.optJSONArray('parts') ?? null
@@ -717,7 +749,7 @@ export class GeminiLiveClient implements VoiceClient {
     if (inline != null) {
       const mimeType = inline.optString('mimeType')
       const encoded = inline.optString('data')
-      if (encoded.length !== 0 && (mimeType.length === 0 || mimeType.startsWith('audio/'))) {
+      if (encoded.length !== 0 && (mimeType.length === 0 || mimeType.startsWith('audio/')) && !this.disclaimerMuted) {
         // Gemini native-audio output is already 24 kHz PCM16.
         this.listener?.onAudioReceived(base64Decode(encoded))
       }
@@ -729,6 +761,8 @@ export class GeminiLiveClient implements VoiceClient {
   private completeTurn(): void {
     const user = this.userTranscript.take()
     const transcribedAssistant = this.assistantTranscript.take()
+    this.spokenThisTurn = ''
+    this.disclaimerMuted = false
     const fallback = this.fallbackAssistantText.take()
     const finalUsage = this.pendingTurnUsage
     this.pendingTurnUsage = null
@@ -738,6 +772,8 @@ export class GeminiLiveClient implements VoiceClient {
   private clearTurnBuffersLocked(): void {
     this.userTranscript.clear()
     this.assistantTranscript.clear()
+    this.spokenThisTurn = ''
+    this.disclaimerMuted = false
     this.fallbackAssistantText.clear()
     this.pendingTurnUsage = null
   }

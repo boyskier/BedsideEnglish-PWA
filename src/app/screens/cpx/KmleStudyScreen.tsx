@@ -13,6 +13,7 @@ import { groupBy, weakItems, type WeakItem } from './cpxModel'
 import { useCpxBack, type SetBackHandler } from './KmleCpxWidgets'
 import { KmleOsceScreen } from './KmleOsceScreen'
 import './cpx.css'
+import { PeAtlasDialog } from '@/app/screens/atlas/PeAtlasScreen'
 
 export interface KmleStudyScreenProps {
   viewModel: MainViewModel
@@ -43,6 +44,7 @@ export function KmleStudyScreen({ viewModel: vm, onClose, onPractice, setBackHan
   // rememberSaveable: kept across the S49 dialog, which takes this screen out of composition.
   const [openId, setOpenId] = useSaveable<string | null>('cpx:study:openId', null)
   const [showOsce, setShowOsce] = useSaveable('cpx:study:showOsce', false)
+  const [showAtlas, setShowAtlas] = useState(false)
   const weak = useMemo(() => weakItems(sessions), [sessions])
   const open = presentations.find((it) => it.id === openId) ?? null
 
@@ -68,7 +70,8 @@ export function KmleStudyScreen({ viewModel: vm, onClose, onPractice, setBackHan
   const extra = presentations.filter((it) => ktIsBlank(it.kmleItem))
 
   return (
-    <div className="cpx-screen cpx-gap-10" data-testid="cpx-study">
+    <div className="cpx-screen cpx-study cpx-gap-10" data-testid="cpx-study">
+      {showAtlas && <PeAtlasDialog lang="ko" onDismiss={() => setShowAtlas(false)} />}
       <div className="cpx-row cpx-center">
         <IconButton icon="ArrowBack" contentDescription="뒤로" onClick={onClose} />
         <h1 className="type-title-large cpx-black">공부하기</h1>
@@ -77,6 +80,7 @@ export function KmleStudyScreen({ viewModel: vm, onClose, onPractice, setBackHan
         <span className="type-title-small cpx-black">기본진료술기 (OSCE) 체크리스트</span>
         <span className="type-body-small">심폐소생술, 제세동, 기관삽관, 드레싱, 국소마취, 봉합, 정맥주사·수혈, 정맥·동맥 채혈 — 단계별 셀프 체크와 12분 타이머</span>
       </button>
+      <button type="button" className="cpx-osce-entry" onClick={() => setShowAtlas(true)}><strong>신체진찰 아틀라스 (P/E)</strong><span>검사별 움직이는 그림, 하는 법, 환자 안내 멘트, 양성·음성의 의미 — 영어(IMG) 안내도 함께</span></button>
       {weak.length > 0 && (
         <ResultLikeCard title="내가 자주 놓치는 항목" testId="cpx-weak-card">
           <p className="type-body-small cpx-muted">채점된 스테이션에서 누락·부분 수행이 많았던 항목입니다.</p>
@@ -148,7 +152,7 @@ export function StationStudySheet({ p, common, weak, onBack, onPractice }: Stati
     ? []
     : [...common.opening, ...common.historyBefore, ...common.historyAfter, ...common.examBefore, ...common.examAfter, ...common.education]
   return (
-    <div className="cpx-screen cpx-gap-12" data-testid="cpx-study-sheet" data-presentation-id={p.id}>
+    <div className="cpx-screen cpx-study-sheet cpx-gap-12" data-testid="cpx-study-sheet" data-presentation-id={p.id}>
       <div className="cpx-row cpx-center">
         <IconButton icon="ArrowBack" contentDescription="뒤로" onClick={onBack} />
         <div className="cpx-col cpx-grow">

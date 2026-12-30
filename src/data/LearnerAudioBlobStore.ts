@@ -4,7 +4,7 @@
 // into a transcript turn's `learner_audio_path` ("learner_audio/session_7/turn_000.m4a"), so
 // transcripts, `.bsebackup` audio entries ("audio/session_7/turn_000.m4a") and deletion stay
 // compatible. Transcript-driven deletion/containment logic stays in LearnerAudioStore.
-import { WebStores, promisifyRequest, transactionDone } from './db'
+import { WebStores, openTransaction, promisifyRequest, transactionDone } from './db'
 import type { LearnerAudioFiles } from '@/domain/voice/LearnerAudioStore'
 
 export const AUDIO_DIR = 'learner_audio'
@@ -80,7 +80,7 @@ export class LearnerAudioBlobStore implements LearnerAudioFiles {
   async write(relativePath: string, bytes: Uint8Array, mimeType?: string): Promise<void> {
     const path = containedAudioPath(relativePath)
     if (path == null) throw new Error(`Learner audio path outside ${AUDIO_DIR}/: ${relativePath}`)
-    const tx = this.db.transaction([WebStores.LEARNER_AUDIO], 'readwrite')
+    const tx = await openTransaction(this.db, [WebStores.LEARNER_AUDIO], 'readwrite')
     const done = transactionDone(tx)
     tx.objectStore(WebStores.LEARNER_AUDIO).put(LearnerAudioBlobStore.record(path, bytes, mimeType))
     await done
@@ -90,7 +90,7 @@ export class LearnerAudioBlobStore implements LearnerAudioFiles {
   async delete(relativePath: string): Promise<boolean> {
     const path = canonicalRelativePath(relativePath)
     if (path == null) return false
-    const tx = this.db.transaction([WebStores.LEARNER_AUDIO], 'readwrite')
+    const tx = await openTransaction(this.db, [WebStores.LEARNER_AUDIO], 'readwrite')
     const done = transactionDone(tx)
     const store = tx.objectStore(WebStores.LEARNER_AUDIO)
     const existed = (await promisifyRequest(store.count(path))) > 0
@@ -103,7 +103,7 @@ export class LearnerAudioBlobStore implements LearnerAudioFiles {
   async isFile(relativePath: string): Promise<boolean> {
     const path = canonicalRelativePath(relativePath)
     if (path == null) return false
-    const tx = this.db.transaction([WebStores.LEARNER_AUDIO], 'readonly')
+    const tx = await openTransaction(this.db, [WebStores.LEARNER_AUDIO], 'readonly')
     return (await promisifyRequest(tx.objectStore(WebStores.LEARNER_AUDIO).count(path))) > 0
   }
 
@@ -111,14 +111,14 @@ export class LearnerAudioBlobStore implements LearnerAudioFiles {
   async read(relativePath: string): Promise<LearnerAudioRecord | null> {
     const path = canonicalRelativePath(relativePath)
     if (path == null) return null
-    const tx = this.db.transaction([WebStores.LEARNER_AUDIO], 'readonly')
+    const tx = await openTransaction(this.db, [WebStores.LEARNER_AUDIO], 'readonly')
     const rec = await promisifyRequest(tx.objectStore(WebStores.LEARNER_AUDIO).get(path))
     return (rec as LearnerAudioRecord | undefined) ?? null
   }
 
   /** Every stored clip, in path order (UserBackupManager.learnerAudioFiles). */
   async listAll(): Promise<LearnerAudioRecord[]> {
-    const tx = this.db.transaction([WebStores.LEARNER_AUDIO], 'readonly')
+    const tx = await openTransaction(this.db, [WebStores.LEARNER_AUDIO], 'readonly')
     return (await promisifyRequest(tx.objectStore(WebStores.LEARNER_AUDIO).getAll())) as LearnerAudioRecord[]
   }
 

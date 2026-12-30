@@ -3,6 +3,7 @@
 // go through an injected [delay] (default: a real timer) so tests can drive time.
 import { DemoTour } from '@/domain/analysis/DemoTour'
 import { KmleCpx } from '@/domain/analysis/KmleCpx'
+import { kmleSampleScript } from '@/domain/analysis/KmleCpxSample'
 import { isKtWhitespace, ktTrim } from '@/lib/kt'
 import { JSONObject } from '@/lib/orgjson'
 import { SceneTransitionProtocol, SceneTransitionType, sceneTransitionProposal, type SceneTransitionOutcome, type SceneTransitionProposal } from './SceneTransition'
@@ -60,7 +61,8 @@ const MOCK_PATIENT_LINES = [
   "Thank you doctor. I appreciate you explaining everything to me.",
 ]
 
-// ── Korean CPX track: a short Korean scripted patient so the track runs offline too ──
+// ── Korean CPX track: a short Korean scripted patient so the track runs offline too. Used only when
+// the case is not a composed CPX station; a station plays its own sample (KmleCpxSample, CPX-DEMO-1). ──
 const MOCK_KMLE_PATIENT_LINES = [
   '안녕하세요.',
   '소변볼 때 아파서 왔어요.',
@@ -238,7 +240,7 @@ function pickScript(mode: string, caseId: string, caseJson: string, systemPrompt
   if (mode === 'interview') return MOCK_INTERVIEW_LINES
   if (mode === 'survival') return survivalScript(caseJson, systemPrompt)
   if (mode === 'lounge') return loungeScript(caseJson)
-  if (mode === KmleCpx.SESSION_MODE) return MOCK_KMLE_PATIENT_LINES
+  if (mode === KmleCpx.SESSION_MODE) return kmleSampleScript(caseJson)?.patient ?? MOCK_KMLE_PATIENT_LINES
   const demoCaseId = DemoTour.demoCaseIdForRealCaseId(caseId) ?? 'chest_pain'
   return DEMO_PATIENT_LINES.get(demoCaseId) ?? MOCK_PATIENT_LINES
 }
@@ -349,9 +351,11 @@ export class MockVoiceClient implements VoiceClient {
       this.respIdx++
       this.listener?.onTranscript('patient', line, true)
     } else {
-      const msg = this.mode === 'survival' || this.mode === 'lounge'
-        ? 'The conversation script is complete — click ■ End & Analyze for your feedback.'
-        : 'The patient has shared everything — click ■ End & Analyze for your feedback.'
+      const msg = this.mode === KmleCpx.SESSION_MODE
+        ? '준비된 예시 대화가 끝났어요. 진료를 종료하고 결과를 확인하세요.'
+        : this.mode === 'survival' || this.mode === 'lounge'
+          ? 'The conversation script is complete — click ■ End & Analyze for your feedback.'
+          : 'The patient has shared everything — click ■ End & Analyze for your feedback.'
       this.listener?.onStatus(msg)
     }
   }

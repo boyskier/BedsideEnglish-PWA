@@ -16,6 +16,18 @@
 .onb-experience__body { margin: 10px 0 0; color: var(--color-on-surface-variant); }
 .onb-experience__cards { width: 100%; margin-top: 28px; display: flex; flex-direction: column; gap: 14px; }
 .onb-experience__footnote { margin: 20px 0 0; color: var(--color-on-surface-variant); }
+.onb-experience__korean { margin: 6px 0 0; }
+/* Phones: all three choices show without scrolling (the third used to start below the screen). */
+@media (max-width: 480px) {
+  .onb-experience { padding-top: calc(16px + env(safe-area-inset-top)); padding-left: calc(16px + env(safe-area-inset-left)); padding-right: calc(16px + env(safe-area-inset-right)); }
+  .onb-experience__icon-tile { width: 40px; height: 40px; border-radius: 12px; }
+  .onb-experience__heading { margin-top: 10px; font-size: 24px; line-height: 30px; }
+  .onb-experience__body { margin-top: 6px; font-size: 14px; line-height: 20px; }
+  .onb-experience__cards { margin-top: 14px; gap: 10px; }
+  .onb-experience .onb-choice { padding: 12px 14px; }
+  .onb-experience .onb-choice__icon { width: 36px; height: 36px; }
+  .onb-experience .onb-choice__description { margin-top: 8px; font-size: 13px; line-height: 18px; }
+}
 
 .onb-choice {
   all: unset; box-sizing: border-box; width: 100%; cursor: pointer; text-align: start;
@@ -51,7 +63,11 @@
 .onb-wizard__frame {
   min-height: 100dvh; display: flex; flex-direction: column;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  /* The step slide must not widen a phone's page: that pushed the footer buttons off the screen.
+     `clip`, not `hidden`, which would make this a scroll container and break the sticky footer. */
+  overflow-x: clip;
 }
+@supports not (overflow-x: clip) { .onb-page { animation: none !important; } }
 .onb-header__row { display: flex; align-items: center; padding: 6px 12px; }
 .onb-header__lead, .onb-header__spacer { flex: none; width: 48px; height: 48px; display: inline-flex; align-items: center; justify-content: center; }
 .onb-header__logo {
@@ -147,7 +163,19 @@
 }
 .onb-ai-studio { margin-top: 8px; }
 .onb-external-note { margin: 5px 0 0 4px; color: var(--color-on-surface-variant); }
-.onb-paste-row { display: flex; justify-content: flex-end; }
+.onb-key-guide { margin-top: 2px; margin-inline-start: -8px; }
+.onb-paste-row { margin-top: 10px; }
+.onb-no-card { margin: 8px 0 0 4px; font-weight: 700; color: var(--color-primary); }
+.onb-paste-problem { margin: 8px 0 0; color: var(--color-error); font-weight: 600; }
+.onb-return {
+  margin-bottom: 24px; padding: 18px; border-radius: 16px; display: flex; flex-direction: column;
+  border: 2px solid var(--color-primary); background: var(--color-surface);
+}
+.onb-return p { margin: 6px 0 0; }
+.onb-return__title { margin: 0; font-weight: 900; }
+.onb-return__paste { margin-top: 14px; }
+.onb-return__paste .md-btn__container { min-height: 54px; gap: 8px; }
+.onb-return__hint { color: var(--color-on-surface-variant); text-align: center; }
 .onb-status-region { display: block; }
 .onb-status { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 12px; }
 .onb-status p { margin: 0; }
@@ -219,6 +247,7 @@
 .onb-demo__unlocks { list-style: none; margin: 0; padding: 0; }
 .onb-demo__unlock { display: flex; align-items: flex-start; gap: 6px; }
 .onb-demo__cta { margin-top: 16px; }
+.onb-demo__cost { margin: 6px 0 0; text-align: center; color: var(--color-on-surface-variant); }
 .onb-demo__next, .onb-demo__later { margin-top: 8px; }
 
 /* ---- CoachDialogs / EnglishFirstIntroDialog (§2.15, §2.19-§2.21) ---- */
@@ -243,3 +272,8 @@
 .onb-english-first__text { display: flex; flex-direction: column; gap: 10px; }
 .onb-english-first__text p { margin: 0; }
 .onb-english-first__emphasis { font-weight: 500; color: var(--color-primary); }
+
+/* Icon + text inside one button label keep a gap. */
+.onb-return__paste .md-btn__label, .onb-paste-row .md-btn__label, .onb-ai-studio .md-btn__label, .onb-footer__primary .md-btn__label {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+}

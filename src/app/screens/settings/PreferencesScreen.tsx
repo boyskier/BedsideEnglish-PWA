@@ -1,3 +1,4 @@
+import { useT } from '@/i18n'
 // PreferencesScreen.kt:288-812. Seven single-open cards, save-gated drafts and immediate practice
 // preferences and encrypted backup/restore.
 import { useEffect, useRef, useState } from 'react'
@@ -7,8 +8,10 @@ import { PracticeExperience, type PracticeExperience as Experience } from '@/dom
 import { UnlockSheet } from '@/domain/analysis/UnlockSheet'
 import { OpenBookMicPolicy, type OpenBookMicPolicy as MicPolicy } from '@/domain/analysis/OpenBookEngine'
 import { ProviderStatus } from '@/domain/api/ModelsFetcher'
+import { Telemetry } from '@/domain/analysis/Telemetry'
 import { PracticeReminder, browserNotificationPlatform } from '@/pwa/Notifications'
 import { ApiCostAnalyticsScreen } from '@/app/screens/history/ApiCostAnalyticsScreen'
+import { KEY_GUIDE_URL_EN } from '@/app/screens/cpx/KmleCpxHomeScreen'
 import type { MainViewModel } from '@/state/MainViewModel'
 import { backupBlocksAppInteraction } from '@/domain/ui/MainViewModelModels'
 import { browserBackupPlatform, type BackupPlatform } from '@/pwa/backupPlatform'
@@ -172,6 +175,7 @@ export interface PreferencesScreenProps {
 export function PreferencesScreen({ viewModel: vm, focusProvider = null, onNavigateBack, onOpenImport, onSaved,
   openExternal = (url) => { window.open(url, '_blank', 'noopener,noreferrer') }, versionName = '0.1.0-pwa', versionCode = 0, updateController = null, toast = showToast, reminderScheduler, setBackHandler, backupPlatform,
 }: PreferencesScreenProps) {
+  const t = useT()
   const versionLine = `v${versionName} (${versionCode})`
   const savedRef = useRef<Draft>(initialDraft(vm))
   const saved = savedRef.current
@@ -187,6 +191,7 @@ export function PreferencesScreen({ viewModel: vm, focusProvider = null, onNavig
   const backup = useFlow(vm.backupState)
   const backupBusy = backup.running || backupBlocksAppInteraction(backup)
   const [reminder, setReminder] = useState(vm.isPracticeReminderEnabled())
+  const [usageAnalytics, setUsageAnalytics] = useState(vm.isUsageAnalyticsEnabled())
   const [announcement, setAnnouncement] = useState('')
   const reminderRef = useRef<Pick<PracticeReminder, 'schedule' | 'cancel'> | null>(null)
   if (reminderRef.current == null) reminderRef.current = reminderScheduler ?? new PracticeReminder(vm.feedbackSettings(), browserNotificationPlatform(), {
@@ -194,6 +199,20 @@ export function PreferencesScreen({ viewModel: vm, focusProvider = null, onNavig
   })
   const keyRefs = useRef<Record<Provider, HTMLInputElement | null>>({ gemini: null, openai: null, claude: null })
   const statuses = useFlow(vm.providerStatusMap)
+  // PWA-ONLY setup funnel (DRIFT_LOG 2026-11-14): the outcome of a Settings Gemini key test, enum
+  // values only (as Android: OpenAI/Claude are not counted). One event per tap of the status pill.
+  const pendingGeminiCheck = useRef(false)
+  useEffect(() => {
+    if (!pendingGeminiCheck.current) return
+    const status = statuses.get('gemini')?.status
+    if (status === ProviderStatus.NOT_SET) pendingGeminiCheck.current = false
+    const result = status === ProviderStatus.VERIFIED ? 'verified'
+      : status === ProviderStatus.INVALID_KEY ? 'invalid_key'
+        : status === ProviderStatus.ERROR ? 'error' : null
+    if (result === null) return
+    pendingGeminiCheck.current = false
+    Telemetry.track('setup_key_check', { result, via: 'type', entry: 'settings' })
+  }, [statuses])
   const analysisModels = useFlow(vm.analysisModelsMap)
   const voiceModels = useFlow(vm.voiceModelsMap)
   const speed = useFlow(vm.defaultPlaybackSpeed)
@@ -233,12 +252,12 @@ export function PreferencesScreen({ viewModel: vm, focusProvider = null, onNavig
     const showFocus = focusProvider === provider && value === saved[key]
     return <div className="set-provider" key={provider}>
       <div className="set-provider-heading"><strong>{providerLabel(provider)}</strong>
-        <ProviderStatusPill active={value.trim() !== ''} status={status} onTest={() => vm.verifyProviderKey(provider, value)} /></div>
+        <ProviderStatusPill active={value.trim() !== ''} status={status} onTest={() => { if (provider === 'gemini') pendingGeminiCheck.current = true; vm.verifyProviderKey(provider, value) }} /></div>
       <OutlinedTextField ref={(el) => { keyRefs.current[provider] = el as HTMLInputElement | null }} label={label} type="password" value={value}
-        onValueChange={(v) => { patch(key, v); vm.clearProviderVerification(provider) }}
+        onValueChange={(v) => { patch(key, v); if (provider === 'gemini') pendingGeminiCheck.current = false; vm.clearProviderVerification(provider) }}
         isError={Boolean(value && !valid(value))} supportingText={value && !valid(value) ? errorCopy : undefined}
         className={showFocus ? 'set-focus-provider' : undefined} />
-      {provider === 'gemini' && <div className="set-links"><TextButton onClick={() => openExternal('https://aistudio.google.com/apikey')}>Get a free key</TextButton><TextButton onClick={() => openExternal('https://aistudio.google.com/usage')}>Usage & quota (AI Studio)</TextButton></div>}
+      {provider === 'gemini' && <div className="set-links"><TextButton onClick={() => { Telemetry.track('setup_key_link_opened', { entry: 'settings' }); openExternal('https://aistudio.google.com/apikey') }}>Get a free key</TextButton><TextButton data-testid="settings-key-guide" onClick={() => openExternal(KEY_GUIDE_URL_EN)}>Step-by-step key guide</TextButton><TextButton onClick={() => openExternal('https://aistudio.google.com/usage')}>Usage & quota (AI Studio)</TextButton></div>}
     </div>
   }
 
@@ -290,6 +309,9 @@ export function PreferencesScreen({ viewModel: vm, focusProvider = null, onNavig
           if (v) reminderRef.current?.schedule(72_000_000, "Ready for today's practice?", 'A few minutes of speaking keeps your English sharp. Tap to start a session.')
           else reminderRef.current?.cancel()
         }} />
+        <PrefsSwitchRow title="Anonymous usage statistics" detail={t('prefs.telemetry_detail')} checked={usageAnalytics} onChange={(v) => {
+          setUsageAnalytics(v); vm.setUsageAnalyticsEnabled(v)
+        }} />
       </>)}
       {section('transfer', 'Backup & restore', 'Import a conversation · back up and restore your data', 'ImportExport', <>
         <div><strong>Import a Conversation</strong><p>Already practiced on ChatGPT or Gemini? Paste that conversation here to get it scored and tracked.</p><OutlinedButton onClick={() => { if (!backupBusy) onOpenImport() }}>Import</OutlinedButton></div>
@@ -320,7 +342,7 @@ export function PreferencesScreen({ viewModel: vm, focusProvider = null, onNavig
         <OutlinedButton fullWidth onClick={() => setShowCost(true)}>2026 AI Provider Pricing & Cumulative API Cost</OutlinedButton>
         <p>Bedside English: Talk & Train — {versionLine}</p>
         <UpdateCheckRow controller={updateController} toast={toast} />
-        <div className="set-links"><OutlinedButton onClick={() => openExternal('https://bedsideenglish.github.io/')}>Landing page</OutlinedButton><OutlinedButton onClick={() => openExternal('https://github.com/boyskier/BedsideEnglish-Android')}>GitHub</OutlinedButton><OutlinedButton onClick={() => openExternal('https://bedsideenglish.github.io/privacy.html')}>Privacy policy</OutlinedButton></div>
+        <div className="set-links"><OutlinedButton onClick={() => openExternal('https://bedsideenglish.com/')}>Landing page</OutlinedButton><OutlinedButton onClick={() => openExternal('https://github.com/boyskier/BedsideEnglish-Android')}>GitHub</OutlinedButton><OutlinedButton onClick={() => openExternal('https://bedsideenglish.com/privacy')}>Privacy policy</OutlinedButton></div>
       </>)}
     </main>
     <footer className="set-footer">{isDirty(draft, saved) && <span className="set-unsaved">You have unsaved changes</span>}

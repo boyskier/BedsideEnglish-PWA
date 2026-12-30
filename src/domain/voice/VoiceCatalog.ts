@@ -1,4 +1,5 @@
 // Port of voice/VoiceCatalog.kt — prebuilt voice pools per provider, gender constraints.
+import { KmleCpx } from '@/domain/analysis/KmleCpx'
 import { JSONObject } from '@/lib/orgjson'
 import { ktTrim } from '@/lib/kt'
 import { javaStringHash } from '@/lib/orgjson'
@@ -61,6 +62,19 @@ const OPENAI_VOICES: readonly VoiceOption[] = [
   voiceOption('verse', 'MALE'),
 ]
 
+/**
+ * Gemini voices calm enough for a Korean CPX patient or the guardian who answers for one, by
+ * Google's own style label for each voice: Informative, Firm, Easy-going, Breathy, Clear, Smooth,
+ * Gravelly, Soft, Even, Mature, Gentle, Knowledgeable, Warm. The Bright, Upbeat, Excitable,
+ * Youthful, Breezy, Lively, Forward, Friendly and Casual voices made the patient sound cheerful.
+ * (VoiceCatalog.kt GEMINI_CALM_VOICES)
+ */
+const GEMINI_CALM_VOICES: ReadonlySet<string> = new Set([
+  'Charon', 'Kore', 'Orus', 'Callirrhoe', 'Enceladus', 'Iapetus', 'Umbriel', 'Algieba', 'Despina',
+  'Erinome', 'Algenib', 'Rasalgethi', 'Achernar', 'Alnilam', 'Schedar', 'Gacrux', 'Vindemiatrix',
+  'Sadaltager', 'Sulafat',
+])
+
 function parseGender(raw: string | null | undefined): VoiceGender | null {
   switch (raw == null ? null : ktTrim(raw).toLowerCase()) {
     case 'male':
@@ -82,9 +96,21 @@ export const VoiceCatalog = {
     return provider === 'openai' ? OPENAI_VOICES : GEMINI_VOICES
   },
 
-  /** Random voice for [provider], constrained to [gender] when given (falls back to the full pool). */
-  randomVoice(provider: string, gender: VoiceGender | null = null, random: KtRandom = defaultKtRandom): VoiceOption {
+  GEMINI_CALM_VOICES,
+
+  /** The voices a session in [mode] draws from: only the calm Gemini voices for a Korean CPX station. */
+  sessionPool(provider: string, mode: string): readonly VoiceOption[] {
     const pool = VoiceCatalog.voicesFor(provider)
+    if (mode !== KmleCpx.SESSION_MODE || provider === 'openai') return pool
+    return pool.filter((it) => GEMINI_CALM_VOICES.has(it.name))
+  },
+
+  /**
+   * Random voice for [provider] and [mode], constrained to [gender] when given (falls back to the
+   * mode's whole pool).
+   */
+  randomVoice(provider: string, gender: VoiceGender | null = null, random: KtRandom = defaultKtRandom, mode = ''): VoiceOption {
+    const pool = VoiceCatalog.sessionPool(provider, mode)
     const candidates = gender != null ? pool.filter((it) => it.gender === gender) : pool
     return ktRandomElement(candidates.length === 0 ? pool : candidates, random)
   },
@@ -102,9 +128,11 @@ export const VoiceCatalog = {
 
   /**
    * The gender the session's voice should be constrained to: an Encounter/Follow-up case's own
-   * `gender`, or a Survival case's `voice_gender_preference`; otherwise null. (VoiceCatalog.kt:225)
+   * `gender`, a Survival case's `voice_gender_preference`, or a Korean CPX station's speaker (the
+   * patient, or the guardian who answers for one); otherwise null. (VoiceCatalog.kt:225)
    */
   genderConstraintFor(mode: string, caseJson: string): VoiceGender | null {
+    if (mode === KmleCpx.SESSION_MODE) return parseGender(KmleCpx.speakerGender(caseJson))
     let json: JSONObject
     try {
       json = new JSONObject(caseJson)

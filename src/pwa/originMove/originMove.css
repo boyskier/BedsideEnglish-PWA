@@ -1,0 +1,43 @@
+/* PWA-ONLY origin move screens and entry points. Same tokens and family as the Home Screen tip. */
+.origin-move {
+  min-height: 100dvh; display: flex; justify-content: center; align-items: flex-start;
+  padding: 32px 16px 48px; background: var(--color-background); color: var(--color-on-background);
+}
+.origin-move__card { width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 16px; }
+.origin-move__logo {
+  width: 48px; height: 48px; border-radius: 12px; background: var(--color-primary);
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.origin-move__title { margin: 0; font-weight: 800; }
+.origin-move__body { margin: 0; }
+.origin-move__muted { margin: 0; color: var(--color-on-surface-variant); }
+.origin-move__status {
+  display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px;
+  background: var(--color-surface-variant); color: var(--color-on-surface-variant);
+}
+.origin-move__status--success { background: color-mix(in srgb, var(--color-primary-container) 72%, transparent); color: var(--color-on-primary-container); }
+.origin-move__status--error { background: color-mix(in srgb, var(--color-error-container) 80%, transparent); color: var(--color-on-error-container); }
+.origin-move__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.origin-move__section {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 16px; border-radius: 14px;
+  border: 1px solid var(--color-outline-variant);
+}
+.origin-move__section h2, .origin-move__section p { margin: 0; }
+.origin-move__steps { margin: 0; padding-inline-start: 20px; display: flex; flex-direction: column; gap: 4px; }
+.origin-move__footer { display: flex; justify-content: center; }
+
+.origin-move-banner {
+  display: flex; align-items: center; gap: 8px; padding: 8px 4px 8px 12px;
+  background: var(--color-primary-container); color: var(--color-on-primary-container);
+}
+.origin-move-banner__text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.origin-move-banner__title { font-weight: 700; }
+.origin-move-banner__body { color: color-mix(in srgb, var(--color-on-primary-container) 80%, transparent); }
+
+.origin-move-notice p { margin: 0; }
+.origin-move-notice {
+  display: flex; flex-direction: column; gap: 4px;
+  margin: 0; padding: 10px 12px; border-radius: 12px; text-align: start;
+  background: color-mix(in srgb, var(--color-primary-container) 72%, transparent); color: var(--color-on-primary-container);
+}
+.origin-move-notice a { color: inherit; font-weight: 700; }

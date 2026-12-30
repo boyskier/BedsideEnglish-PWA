@@ -42,6 +42,7 @@ import {
 } from './dashboardModel'
 import { startGuidedStep, startMissionRoute, startRoadmapRoute, startRouteCase, type DashboardRouteHost } from './dashboardRoutes'
 import './home.css'
+import { HomeScreenTip } from '@/pwa/HomeScreenTip'
 
 export interface DashboardScreenProps {
   viewModel: MainViewModel
@@ -183,6 +184,9 @@ export function DashboardScreen({
           </span>
         ) : null}
       </div>
+
+      {/* PWA-ONLY (DRIFT_LOG 2026-11-14): iPhone/iPad Safari "Add to Home Screen" tip. */}
+      <HomeScreenTip savedSessionCount={sessions.filter((it) => it.deletedAt == null).length} />
 
       {latestLaunch !== null && stage !== 'DEMO' && (
         <SaveableFlag key={`nudge:${latestLaunch.sourceSessionId ?? -1}`} saveKey={`home:presentationNudgeDismissed:${latestLaunch.sourceSessionId ?? -1}`} initial={false}>

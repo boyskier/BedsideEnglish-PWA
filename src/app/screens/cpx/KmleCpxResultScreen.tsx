@@ -2,7 +2,8 @@
 // six section bars, locked notice, problem sheet, safety flags, diagnosis, missed key items,
 // feedback, disputable checklist sections, exam review, medical content, PPI, model lines and the
 // transcript. KOREAN_CPX.md §2.5. Korean-only copy, verbatim from the Kotlin source.
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Telemetry } from '@/domain/analysis/Telemetry'
 import { Button, DropdownMenu, DropdownMenuItem, IconButton, LinearProgressIndicator } from '@/ui/components'
 import { Icon } from '@/ui/icons/Icon'
 import { KmleCpx, type KmleCpxExamReviewRow, type KmleCpxSituationCard } from '@/domain/analysis/KmleCpx'
@@ -18,18 +19,42 @@ import { ppiTone, ratingTone, scoreTone, statusTone } from './cpxModel'
 import { ScorePill } from './KmleCpxWidgets'
 import { KmleProblemSheet } from './KmleProblemSheet'
 import './cpx.css'
+import { PeAtlasLinks } from '@/app/screens/atlas/PeAtlasScreen'
 
 export type KmleOverride = (key: string, status: string) => void
+
+// @android AnswerKeyToggle
+function AnswerKeyToggle({ label, children }: { label: string; children: ReactNode }) {
+  return <details><summary>{label}</summary>{children}</details>
+}
+
+// @android AnswerKeyCard
+function AnswerKeyCard({ answer: key }: { answer: import('@/domain/analysis/KmleCpx').KmleAnswerKey }) {
+  return <ResultCard title="정답 — 이 환자의 실제 증례">
+    <p className="type-body-small cpx-muted">증례 원문 그대로라 영어로 적혀 있습니다.</p>
+    {key.diagnosis && <p>진단: {key.diagnosis}</p>}{key.oneLiner && <p>{key.oneLiner}</p>}
+    {key.differentials.length > 0 && <div><h3>감별진단</h3>{key.differentials.map((v, i) => <p key={i}>• {v}</p>)}</div>}
+    {key.redFlags.length > 0 && <div className="cpx-tone--missed cpx-tone-text"><h3>위험 신호</h3>{key.redFlags.map((v, i) => <p key={i}>• {v}</p>)}</div>}
+    {key.history.length > 0 && <AnswerKeyToggle label={`환자 대본 — 물으면 나오는 병력 (${key.history.length})`}>
+      {key.history.map((v, i) => <div key={i}><strong>{v.topic}</strong><p>{v.answer}</p></div>)}</AnswerKeyToggle>}
+    {(key.assessment || key.plan) && <AnswerKeyToggle label="모범 평가·계획"><strong>{key.assessment}</strong><p>{key.plan}</p></AnswerKeyToggle>}
+  </ResultCard>
+}
 
 export interface KmleCpxResultScreenProps {
   result: KmleCpxResult
   onClose: () => void
   onOverride?: KmleOverride | null
+  /** PWA-ONLY (CPX-KEY-1): set when there is no key; offers the key page on an ungraded result. */
+  onConnectKey?: (() => void) | null
 }
 
 // @android KmleCpxResultScreen
-export function KmleCpxResultScreen({ result, onClose, onOverride = null }: KmleCpxResultScreenProps) {
+export function KmleCpxResultScreen({ result, onClose, onOverride = null, onConnectKey = null }: KmleCpxResultScreenProps) {
   const card = result.scorecard
+  // PWA-ONLY (CPX-KEY-1): the page scroll belongs to the document here, so a station picked far down the
+  // home list opened its result halfway. A new result starts at the top, as on Android.
+  useEffect(() => { document.documentElement.scrollTop = 0 }, [result.sessionId])
   const sectionPercent = (key: string) => card.sections.find((it) => it.key === key)?.percent ?? null
   return (
     <div className="cpx-result" data-testid="cpx-result">
@@ -38,6 +63,10 @@ export function KmleCpxResultScreen({ result, onClose, onOverride = null }: Kmle
         <h1 className="type-title-medium cpx-black">CPX 채점 결과</h1>
       </header>
       <div className="cpx-result__scroll cpx-gap-12">
+        {/* PWA-ONLY (ANDROID_ODDITIES CPX-PC-1): `display: contents` on a phone; a wide window puts
+            the score summary beside the item-by-item checklist. */}
+        <div className="cpx-result__aside">
+        {card.locked && onConnectKey != null && <ConnectKeyCard onConnect={onConnectKey} />}
         <OverviewCard result={result} />
         {card.locked && (
           <InfoCard
@@ -46,10 +75,13 @@ export function KmleCpxResultScreen({ result, onClose, onOverride = null }: Kmle
           />
         )}
         {card.situationCard != null && <ProblemSheetCard sheet={card.situationCard} />}
+        {card.answerKey != null && <AnswerKeyCard answer={card.answerKey} />}
         {card.safetyFlags.length > 0 && <SafetyCard flags={card.safetyFlags} />}
         {!card.locked && card.content.length > 0 && <DiagnosisCard card={card} />}
         {card.missedKeyItems.length > 0 && <MissedKeyCard items={card.missedKeyItems} />}
         {(!ktIsBlank(card.summary) || card.strengths.length > 0 || card.improvements.length > 0) && <FeedbackTextCard card={card} />}
+        </div>
+        <div className="cpx-result__main">
         {!card.locked && onOverride != null && (
           <p className="type-body-small cpx-muted" data-testid="cpx-override-hint">
             채점이 틀렸다고 생각하면 항목의 상태 표시를 눌러 고칠 수 있어요. 점수가 다시 계산됩니다.
@@ -70,8 +102,21 @@ export function KmleCpxResultScreen({ result, onClose, onOverride = null }: Kmle
         {!ktIsBlank(card.disclaimer) && <p className="type-label-small cpx-muted" data-testid="cpx-disclaimer">{card.disclaimer}</p>}
         <Button fullWidth onClick={onClose}>닫기</Button>
         <div className="cpx-spacer-24" />
+        </div>
       </div>
     </div>
+  )
+}
+
+/** PWA-ONLY (CPX-KEY-1): the way on from the sample patient, while the learner still has the station in mind. */
+function ConnectKeyCard({ onConnect }: { onConnect: () => void }) {
+  useEffect(() => { Telemetry.track('setup_step_viewed', { step: 'locked_result', entry: 'kmle_result' }) }, [])
+  return (
+    <section className="cpx-connect-card cpx-col cpx-gap-8" data-testid="cpx-connect-card" aria-labelledby="cpx-connect-card-title">
+      <h2 id="cpx-connect-card-title" className="type-title-medium cpx-black">이제 AI 환자와 직접 해 보세요</h2>
+      <p className="type-body-medium">무료 키를 연결하면 AI 환자가 내 질문에 답하고, 진료가 끝나면 채점까지 해 드려요. 카드 등록은 필요 없어요.</p>
+      <Button fullWidth onClick={onConnect}>무료 키 연결하기</Button>
+    </section>
   )
 }
 
@@ -369,6 +414,7 @@ export function ExamReviewCard({ rows }: { rows: readonly KmleCpxExamReviewRow[]
                 {row.name + (row.painful ? ' · 압통/통증 있음' : '')}
               </p>
               <p className="type-body-small cpx-muted">{row.finding}</p>
+              <PeAtlasLinks maneuvers={[row.maneuver]} lang="ko" />
             </div>
           </div>
         )

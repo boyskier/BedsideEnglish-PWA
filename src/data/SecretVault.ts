@@ -9,7 +9,7 @@
 // - A record that no longer decrypts (key store wiped, tampering) is dropped, never surfaced.
 // - Secrets never enter the portable backup (Repository.isPortableSettingKey excludes them) and
 //   live in their own object store, not the `preferences` store.
-import { WebStores, promisifyRequest, transactionDone } from './db'
+import { WebStores, openTransaction, promisifyRequest, transactionDone } from './db'
 
 /** The Android keystore provider (db/Repository.kt) whose role this vault takes; PLATFORM_MAPPING.md §3. */
 export const ANDROID_KEYSTORE_PROVIDER = 'AndroidKeyStore'
@@ -29,16 +29,16 @@ export class SecretVault {
     const subtle = crypto?.subtle
     if (!subtle || !db.objectStoreNames.contains(WebStores.SECRETS)) return null
     try {
-      const tx = db.transaction([WebStores.SECRETS], 'readonly')
+      const tx = await openTransaction(db, [WebStores.SECRETS], 'readonly')
       const existing = await promisifyRequest(tx.objectStore(WebStores.SECRETS).get(WRAPPING_KEY_ID)) as KeyRecord | undefined
       if (existing?.cryptoKey) return new SecretVault(db, existing.cryptoKey, subtle)
       const cryptoKey = await subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
-      const wtx = db.transaction([WebStores.SECRETS], 'readwrite')
+      const wtx = await openTransaction(db, [WebStores.SECRETS], 'readwrite')
       const done = transactionDone(wtx)
       // `add` fails if another tab created the key first; then read theirs.
       wtx.objectStore(WebStores.SECRETS).add({ key: WRAPPING_KEY_ID, cryptoKey } satisfies KeyRecord)
       try { await done } catch {
-        const rtx = db.transaction([WebStores.SECRETS], 'readonly')
+        const rtx = await openTransaction(db, [WebStores.SECRETS], 'readonly')
         const theirs = await promisifyRequest(rtx.objectStore(WebStores.SECRETS).get(WRAPPING_KEY_ID)) as KeyRecord | undefined
         return theirs?.cryptoKey ? new SecretVault(db, theirs.cryptoKey, subtle) : null
       }
@@ -50,7 +50,7 @@ export class SecretVault {
 
   /** Every secret that still decrypts. */
   async loadAll(): Promise<Map<string, string>> {
-    const tx = this.db.transaction([WebStores.SECRETS], 'readonly')
+    const tx = await openTransaction(this.db, [WebStores.SECRETS], 'readonly')
     const rows = await promisifyRequest(tx.objectStore(WebStores.SECRETS).getAll()) as Array<SecretRecord | KeyRecord>
     const out = new Map<string, string>()
     const broken: string[] = []
@@ -76,7 +76,7 @@ export class SecretVault {
   /** Apply puts and removes in one transaction (encryption happens before it opens). */
   async write(puts: ReadonlyArray<{ key: string; value: string }>, removes: readonly string[], clearAll = false): Promise<void> {
     const records = await Promise.all(puts.map((p) => this.encrypt(p.key, p.value)))
-    const tx = this.db.transaction([WebStores.SECRETS], 'readwrite')
+    const tx = await openTransaction(this.db, [WebStores.SECRETS], 'readwrite')
     const done = transactionDone(tx)
     const store = tx.objectStore(WebStores.SECRETS)
     if (clearAll) {

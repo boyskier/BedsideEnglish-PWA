@@ -17,8 +17,8 @@
     {"id": "breast_exam", "en": "Breast and axillary examination", "ko": "유방·겨드랑이 진찰", "triggers_en": ["breast exam", "examine your breast", "armpit", "axilla"], "triggers_ko": ["유방", "겨드랑이", "가슴을 만져"]},
     {"id": "chest_inspection_palpation", "en": "Chest inspection and palpation", "ko": "가슴 시진·촉진", "triggers_en": ["chest wall", "press on your chest", "chest expansion"], "triggers_ko": ["가슴을 눌", "가슴 벽", "흉벽", "가슴을 보"]},
     {"id": "lung_percussion", "en": "Chest percussion", "ko": "가슴 타진", "triggers_en": ["percuss your chest", "tap on your back", "percussion"], "triggers_ko": ["타진", "가슴을 두드", "등을 두드려 소리"]},
-    {"id": "lung_auscultation", "en": "Lung auscultation", "ko": "폐 청진", "triggers_en": ["listen to your lungs", "breathe in deeply", "breath sounds", "listen to your chest"], "triggers_ko": ["숨소리", "폐 소리", "호흡음", "폐 청진", "숨을 크게", "숨 크게"]},
-    {"id": "heart_auscultation", "en": "Heart auscultation", "ko": "심장 청진", "triggers_en": ["listen to your heart", "heart sounds", "murmur"], "triggers_ko": ["심장 소리", "심음", "심장 청진", "심잡음", "잡음"]},
+    {"id": "lung_auscultation", "en": "Lung auscultation", "ko": "폐 청진", "triggers_en": ["listen to your lungs", "breathe in deeply", "breath sounds", "listen to your chest"], "triggers_ko": ["숨소리", "폐 소리", "호흡음", "폐 청진", "숨을 크게", "숨 크게", "폐 정진", "등 청진"]},
+    {"id": "heart_auscultation", "en": "Heart auscultation", "ko": "심장 청진", "triggers_en": ["listen to your heart", "heart sounds", "murmur"], "triggers_ko": ["심장 소리", "심음", "심장 청진", "심잡음", "심장 정진"]},
     {"id": "peripheral_pulses", "en": "Peripheral pulses", "ko": "말초 맥박", "triggers_en": ["pulses in your feet", "foot pulse", "radial pulse", "peripheral pulse"], "triggers_ko": ["발등 맥박", "손목 맥박", "다리 맥박", "말초 맥박", "맥박을 짚", "양쪽 맥박"]},
     {"id": "abdominal_inspection", "en": "Abdominal inspection", "ko": "복부 시진", "triggers_en": ["look at your abdomen", "look at your belly"], "triggers_ko": ["배를 보", "배를 좀 보", "복부 시진", "배를 한번 보"]},
     {"id": "abdominal_auscultation", "en": "Abdominal auscultation (bowel sounds)", "ko": "복부 청진 (장음)", "triggers_en": ["bowel sounds", "listen to your abdomen", "listen to your belly"], "triggers_ko": ["장음", "배 소리", "배에 청진", "복부 청진", "배에서 나는 소리"]},
@@ -48,6 +48,7 @@
     {"id": "meningeal_signs", "en": "Meningeal signs (neck stiffness, Kernig, Brudzinski)", "ko": "수막자극징후 (목 경직·케르니그·브루진스키)", "triggers_en": ["neck stiffness", "kernig", "brudzinski", "chin to your chest"], "triggers_ko": ["목 경직", "경부 강직", "목이 뻣뻣", "턱을 가슴", "고개를 숙여", "케르니그", "브루진스키"]},
     {"id": "vertigo_maneuvers", "en": "Vertigo tests (nystagmus, head impulse, Dix-Hallpike)", "ko": "어지럼 검사 (안진·두부충동·딕스-홀파이크)", "triggers_en": ["nystagmus", "head impulse", "dix-hallpike", "dix hallpike"], "triggers_ko": ["안진", "눈떨림", "두부충동", "고개를 빠르게", "딕스", "홀파이크"]},
     {"id": "tremor_observation", "en": "Tremor and movement observation", "ko": "떨림·운동 관찰", "triggers_en": ["hold your arms out", "tremor"], "triggers_ko": ["팔을 앞으로 뻗", "손을 앞으로 뻗", "떨림을 보", "팔을 뻗어"]},
-    {"id": "developmental_growth", "en": "Growth and development check (children)", "ko": "성장·발달 확인 (소아)", "triggers_en": ["growth chart", "height and weight", "head circumference"], "triggers_ko": ["성장 곡선", "키와 몸무게", "머리둘레", "발달"]}
+    {"id": "developmental_growth", "en": "Growth and development check (children)", "ko": "성장·발달 확인 (소아)", "triggers_en": ["growth chart", "height and weight", "head circumference"], "triggers_ko": ["성장 곡선", "키와 몸무게", "머리둘레", "발달"]},
+    {"id": "hand_exam", "en": "Hand examination (thumb, pinch and circulation)", "ko": "손 진찰 (엄지·집기·혈액순환)", "triggers_en": ["hand examination", "finkelstein", "froment", "allen test"], "triggers_ko": ["손 진찰", "핀켈스타인", "프로망", "알렌 검사"]}
   ]
 }

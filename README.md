@@ -2,7 +2,7 @@
 
 Speak before the room is waiting. AI speaking practice for clinical English, everyday conversations, and Korean medical licensing CPX practice, in an installable web app.
 
-[Open the web app](https://bedsideenglish.github.io/app/) · [Website](https://bedsideenglish.github.io/) · [Android](https://github.com/boyskier/BedsideEnglish-Android) · [Windows](https://github.com/boyskier/BedsideEnglish-Desktop)
+[Open the web app](https://bedsideenglish.com/app/) · [Website](https://bedsideenglish.com/) · [Android](https://github.com/boyskier/BedsideEnglish-Android) · [Windows](https://github.com/boyskier/BedsideEnglish-Desktop)
 
 ## Use the app
 

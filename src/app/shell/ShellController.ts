@@ -14,6 +14,7 @@ import { PracticeExperience } from '@/domain/ui/PracticeExperience'
 import { hasVoiceBackendAccess } from '@/domain/ui/MainViewModelModels'
 import { SessionCompletionOwnership } from '@/domain/ui/SessionCompletionOwnership'
 import { Coach } from '@/domain/analysis/Coach'
+import { Telemetry } from '@/domain/analysis/Telemetry'
 import { DemoTour } from '@/domain/analysis/DemoTour'
 import { SnackbarHostState } from '@/ui/components/Snackbar'
 import type { EverydayPhrase } from '@/domain/analysis/EverydayPhrasebook'
@@ -390,6 +391,8 @@ export class ShellController {
 
   private onMicrophoneResult(granted: boolean): void {
     if (!granted) {
+      // PWA-ONLY (DRIFT_LOG 2026-11-14): the start closure does not expose its mode here.
+      Telemetry.track('session_start_failed', { reason: 'mic_permission', voice_backend: this.vm.voiceBackend.value.slice(0, 24) })
       this.typedFallbackStart = this.pendingSessionStart
       this.pendingSessionStart = null
       this.set({ showMicPermissionDenied: true, hasTypedFallback: this.typedFallbackStart != null })
@@ -493,7 +496,8 @@ export class ShellController {
       case 'Guide': this.closeGuide(); return true
       // The peer screen's own `BackHandler(enabled = recording) {}` wins while it is registered (ODDITY CPX-4).
       case 'KmlePeer': if (this.childBack != null) this.childBack(); else this.vm.closeKmlePeer(); return true
-      case 'KmleResult': this.vm.dismissKmleResult(); return true
+      // PWA-ONLY (CPX-KEY-1): the key page opened over the result closes first.
+      case 'KmleResult': if (this.childBack != null) this.childBack(); else this.vm.dismissKmleResult(); return true
       case 'Feedback': this.vm.dismissFeedback(); return true
       case 'Main':
         if (this.vm.activeSession.value.isActive) {

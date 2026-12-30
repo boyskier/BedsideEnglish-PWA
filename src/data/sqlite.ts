@@ -8,7 +8,7 @@
 //  - LIMIT n with n < 0 means "no limit"; LIMIT 0 returns nothing.
 //  - ORDER BY ties keep the scan order (the temp B-tree sorter is stable w.r.t. input order).
 // Tie orders were checked with EXPLAIN QUERY PLAN on SQLite 3.45.1 against the Room v8 schema and
-// indices (see docs/port-notes/J-data.md, "SQL translation").
+// indices (see docs/legacy/port-notes/J-data.md, "SQL translation").
 
 /** SQLite BINARY collation: compare by Unicode code point (UTF-8 byte order). */
 export function sqliteBinaryCompare(a: string, b: string): number {

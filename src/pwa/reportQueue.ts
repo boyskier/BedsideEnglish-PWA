@@ -3,7 +3,7 @@
 //   filesDir/pending_reports/<file>   → the IndexedDB `metadata` store, key "pending_reports/<file>"
 //   WorkManager (network CONNECTED)   → runPending on app start, `online` and `visibilitychange`
 //   BuildConfig.AI_REPORT_ENDPOINT    → VITE_AI_REPORT_ENDPOINT (blank in public builds)
-import { WebStores } from '@/data/db'
+import { WebStores, openTransaction } from '@/data/db'
 import type { HttpTransport } from '@/domain/api/HttpTransport'
 import {
   PendingReportQueue, ReportUploadWorker, memoryPendingReportStore, type PendingReportRecord, type PendingReportStore,
@@ -25,14 +25,14 @@ function request<T>(req: IDBRequest<T>): Promise<T> {
 }
 
 export function indexedDbPendingReportStore(db: IDBDatabase): PendingReportStore {
-  const store = (mode: IDBTransactionMode) => db.transaction(WebStores.METADATA, mode).objectStore(WebStores.METADATA)
+  const store = async (mode: IDBTransactionMode) => (await openTransaction(db, [WebStores.METADATA], mode)).objectStore(WebStores.METADATA)
   const range = IDBKeyRange.bound(KEY_PREFIX, KEY_PREFIX + '￿')
   type Row = { key: string; record: PendingReportRecord }
   return {
-    async get(fileName) { return ((await request(store('readonly').get(KEY_PREFIX + fileName))) as Row | undefined)?.record ?? null },
-    async put(record) { await request(store('readwrite').put({ key: KEY_PREFIX + record.payload_file, record } satisfies Row)) },
-    async delete(fileName) { await request(store('readwrite').delete(KEY_PREFIX + fileName)) },
-    async all() { return ((await request(store('readonly').getAll(range))) as Row[]).map((row) => row.record) },
+    async get(fileName) { return ((await request((await store('readonly')).get(KEY_PREFIX + fileName))) as Row | undefined)?.record ?? null },
+    async put(record) { await request((await store('readwrite')).put({ key: KEY_PREFIX + record.payload_file, record } satisfies Row)) },
+    async delete(fileName) { await request((await store('readwrite')).delete(KEY_PREFIX + fileName)) },
+    async all() { return ((await request((await store('readonly')).getAll(range))) as Row[]).map((row) => row.record) },
   }
 }
 

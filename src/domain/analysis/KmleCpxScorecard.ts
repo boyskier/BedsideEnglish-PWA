@@ -76,6 +76,7 @@ export interface KmleCpxScorecardScorecard {
   scopeLabel: string
   /** The problem sheet as the learner saw it. */
   situationCard: KmleCpxSituationCard | null
+  answerKey: import('./KmleCpx').KmleAnswerKey | null
 }
 
 const OVERRIDES_KEY = '_overrides'
@@ -360,6 +361,7 @@ function buildFromSession(session: KmleCpxSessionCase, root: JSONObject | null):
     locked: root == null,
     scopeLabel: KmleCpx.scopeLabel(session.scope),
     situationCard: session.situationCard,
+    answerKey: KmleCpx.answerKey(session),
   }
 }
 

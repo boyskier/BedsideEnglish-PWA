@@ -22,6 +22,7 @@ import { DemoTour } from '@/domain/analysis/DemoTour'
 import { GuidedCueEngine } from '@/domain/analysis/GuidedCueEngine'
 import { InvestigationResults, type ClinicalResult, type InvestigationEvent } from '@/domain/analysis/InvestigationResults'
 import { KmleCpx } from '@/domain/analysis/KmleCpx'
+import { KMLE_SAMPLE_COPY, kmleSampleScript, nextKmleSampleLine } from '@/domain/analysis/KmleCpxSample'
 import { SpScript } from '@/domain/analysis/SpScript'
 import { SessionEndReason } from '@/domain/db/SessionRecovery'
 import { SceneTransitionProtocol } from '@/domain/voice/SceneTransition'
@@ -134,7 +135,10 @@ export function ActiveSessionView({ viewModel: vm, activeSession, registerBackHa
   const usesLiveMic = voiceBackend !== 'demo' && voiceBackend !== 'mock'
   const isSampleScenario = voiceBackend === 'demo'
   const turnState = deriveTurnState(s, micMuted)
-  const labels = modeLabels(s.mode, isSampleScenario, t)
+  const isKmleSample = isSampleScenario && s.mode === KmleCpx.SESSION_MODE
+  // CPX-DEMO-1: a Korean CPX station's sample is Korean, built from the station (KmleCpxSample).
+  const sampleCopy = isKmleSample ? KMLE_SAMPLE_COPY : undefined
+  const labels = modeLabels(s.mode, isSampleScenario, sampleCopy == null ? t : (key) => sampleCopy[key] ?? t(key))
   const authoredInvestigationEvents = useMemo(() => InvestigationResults.parseEvents(s.caseJson), [s.caseJson])
   const hasSoapNotes = useMemo(() => hasPresentationSoapNotes(s.caseJson), [s.caseJson])
 
@@ -157,8 +161,11 @@ export function ActiveSessionView({ viewModel: vm, activeSession, registerBackHa
 
   // Sample scenario prepared learner lines.
   const completedSampleTurns = s.transcript.filter(([role]) => role === 'doctor').length
-  const nextSampleLine = DemoTour.nextSampleLearnerLine(s.caseId, completedSampleTurns)
-  const sampleLineCount = DemoTour.sampleLearnerLineCount(s.caseId)
+  const kmleSample = useMemo(() => (isKmleSample ? kmleSampleScript(s.caseJson) : null), [isKmleSample, s.caseJson])
+  const nextSampleLine = kmleSample != null
+    ? nextKmleSampleLine(s.caseJson, completedSampleTurns)
+    : DemoTour.nextSampleLearnerLine(s.caseId, completedSampleTurns)
+  const sampleLineCount = kmleSample != null ? kmleSample.doctor.length : DemoTour.sampleLearnerLineCount(s.caseId)
 
   // "No response? Send now" recovery: only after speech was heard, then 3.5 s of silence.
   const [heardSpeechThisTurn, setHeardSpeech] = useState(false)
@@ -286,10 +293,12 @@ export function ActiveSessionView({ viewModel: vm, activeSession, registerBackHa
   }, [s.transcript.length === 0, isSampleScenario, vm]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const menuAnchor = useRef<HTMLButtonElement>(null)
-  const statusAnnouncement = turnState === TurnState.PAUSED ? t('Connection lost — your transcript is safe')
-    : turnState === TurnState.FAILED ? t('Voice connection unavailable — your transcript is safe')
-      : turnState === TurnState.CONNECTING ? t('Connecting to patient…')
-        : turnState === TurnState.PATIENT_SPEAKING ? turnStateText(turnState, s.mode, t) : s.error
+  // A Korean CPX station is Korean-only, screen-reader announcements included (CPX-DEMO-1).
+  const announceT = s.mode === KmleCpx.SESSION_MODE ? (key: string) => KMLE_LIVE_ANNOUNCEMENTS[key] ?? t(key) : t
+  const statusAnnouncement = turnState === TurnState.PAUSED ? announceT('Connection lost — your transcript is safe')
+    : turnState === TurnState.FAILED ? announceT('Voice connection unavailable — your transcript is safe')
+      : turnState === TurnState.CONNECTING ? announceT('Connecting to patient…')
+        : turnState === TurnState.PATIENT_SPEAKING ? turnStateText(turnState, s.mode, announceT) : s.error
 
   // ── modal layers, in Android order ──────────────────────────────────────────────────────────
   const englishFirst = shouldShowEnglishFirstIntro({ mode: s.mode, isSampleScenario, englishFirstIntroSeen, showOpeningScaffold })
@@ -317,7 +326,7 @@ export function ActiveSessionView({ viewModel: vm, activeSession, registerBackHa
   const reportEnabled = !isSampleScenario && aiReportEndpoint.trim().length !== 0
 
   return (
-    <div className="live-root" data-live="conversation" data-ime={isImeVisible ? 'visible' : 'hidden'}>
+    <div className="live-root" data-live="conversation" data-ime={isImeVisible ? 'visible' : 'hidden'} data-kmle={isKmle ? 'true' : undefined}>
       {englishFirst}
       <LiveStatus status={statusAnnouncement ?? null} />
       {showEndSheet && (
@@ -359,7 +368,7 @@ export function ActiveSessionView({ viewModel: vm, activeSession, registerBackHa
         />
       )}
 
-      {isSampleScenario && !isImeVisible && <DemoModeBanner />}
+      {isSampleScenario && !isImeVisible && <DemoModeBanner copy={sampleCopy} />}
 
       <header className={['live-header', isImeVisible ? 'live-header--compact' : ''].join(' ')}>
         <div className="live-header__row">
@@ -368,7 +377,7 @@ export function ActiveSessionView({ viewModel: vm, activeSession, registerBackHa
             <h1 className={['type-title-medium', 'live-bold', 'live-case-name', isImeVisible ? 'live-lines-1' : 'live-lines-2'].join(' ')}>{s.caseName}</h1>
           </div>
           <div className="live-header__actions">
-            {isSampleScenario ? <SampleScenarioBadge /> : <TurnStateBadge state={turnState} partnerIsPatient={!PARTNER_MODES.has(s.mode)} />}
+            {isSampleScenario ? <SampleScenarioBadge copy={sampleCopy} /> : <TurnStateBadge state={turnState} partnerIsPatient={!PARTNER_MODES.has(s.mode)} />}
             {kmleSession != null && (
               <TextButton icon="Description" className="live-on-primary live-bold" onClick={() => setShowKmleSheet(true)}>
                 {s.revealedExamManeuvers.length === 0 || !kmlePrefs.showFindings ? '문제' : `문제·소견 ${s.revealedExamManeuvers.length}`}
@@ -496,7 +505,7 @@ export function ActiveSessionView({ viewModel: vm, activeSession, registerBackHa
               <div className="live-bubble-row live-bubble-row--partner" data-testid="typing-indicator">
                 <div className="live-typing">
                   <CircularProgressIndicator size={16} strokeWidth={2} ariaLabel={null} />
-                  <span className="type-body-medium">{typingIndicatorText(labels[1], t)}</span>
+                  <span className="type-body-medium">{s.mode === KmleCpx.SESSION_MODE ? `${labels[1]}가 대답하는 중…` : typingIndicatorText(labels[1], t)}</span>
                 </div>
               </div>
             )}
@@ -605,6 +614,7 @@ export function ActiveSessionView({ viewModel: vm, activeSession, registerBackHa
             enabled={s.voiceConnectionState === VoiceConnectionState.READY && !s.isAILoading}
             onNext={() => { if (nextSampleLine != null) vm.addLearnerTurn(nextSampleLine) }}
             onFinish={() => vm.finishSession()}
+            copy={sampleCopy}
           />
         )}
 
@@ -644,6 +654,13 @@ export function ActiveSessionView({ viewModel: vm, activeSession, registerBackHa
       })}
     </div>
   )
+}
+
+const KMLE_LIVE_ANNOUNCEMENTS: Readonly<Record<string, string>> = {
+  'Connection lost — your transcript is safe': '연결이 끊겼어요. 대화 기록은 안전해요.',
+  'Voice connection unavailable — your transcript is safe': '음성 연결을 쓸 수 없어요. 대화 기록은 안전해요.',
+  'Connecting to patient…': '환자와 연결하는 중…',
+  'Patient speaking': '환자가 말하는 중',
 }
 
 function turnStateText(state: TurnState, mode: string, t: (k: string) => string): string {

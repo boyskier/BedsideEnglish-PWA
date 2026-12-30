@@ -1,6 +1,7 @@
 // Browser capabilities of the Korean CPX screens (KOREAN_CPX.md §8 "Web/iOS adaptation"),
 // injectable so tests can observe external links, the microphone prompt, recordings, the wake lock
 // and the wall clock. Nothing here decides CPX behaviour; it only carries it out.
+import { isIosDevice } from '@/pwa/homeScreenTipEligibility'
 import { createContext, useContext } from 'react'
 import type { PeerRecording } from '@/state/cpx/KmleCpxController'
 import { browserLivePlatform } from '@/pwa/liveSessionPlatform'
@@ -18,6 +19,11 @@ export interface MicrophoneRequest { granted: boolean; message?: string }
 export interface CpxPlatform {
   /** `uriHandler.openUri` → a new browsing context (`_blank`, `noopener`); failures are swallowed. */
   openExternal(url: string): void
+  /** `clipboard.getText()`; call it inside the tap (iOS). Rejects when denied or unsupported. */
+  readClipboardText(): Promise<string>
+  copyText(text: string): Promise<void>
+  /** iPhone or iPad, whichever browser. */
+  isIos(): boolean
   /** `checkSelfPermission(RECORD_AUDIO)`: whether the microphone is already granted. */
   hasMicrophonePermission(): Promise<boolean>
   /** The runtime permission request → the `getUserMedia` prompt (inside the tap). */
@@ -43,6 +49,15 @@ export const browserCpxPlatform: CpxPlatform = {
   openExternal(url) {
     try { window.open(url, '_blank', 'noopener') } catch { /* runCatching */ }
   },
+  async readClipboardText() {
+    if (navigator.clipboard?.readText == null) throw new Error('clipboard unavailable')
+    return navigator.clipboard.readText()
+  },
+  async copyText(text) {
+    if (navigator.clipboard?.writeText == null) throw new Error('clipboard unavailable')
+    await navigator.clipboard.writeText(text)
+  },
+  isIos: () => isIosDevice(navigator),
   async hasMicrophonePermission() {
     try {
       const status = await navigator.permissions?.query({ name: 'microphone' as PermissionName })

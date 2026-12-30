@@ -29,7 +29,7 @@ export function KmleMockExamScreen({ viewModel: vm, mock, onEnter }: KmleMockExa
     const scores = rows.map((s) => (s == null ? null : KmleCpxScorecard.build(s.rawCaseJson, s.rawEvalJson)?.overall ?? null))
     const verdict = KmleCpx.mockVerdict(scores)
     return (
-      <div className="cpx-screen cpx-gap-10" data-testid="cpx-mock-summary">
+      <div className="cpx-screen cpx-screen--narrow cpx-gap-10" data-testid="cpx-mock-summary">
         <section className={`cpx-mock-verdict cpx-mock-verdict--${verdict.passed ? 'pass' : 'fail'} cpx-col cpx-gap-6`} data-testid="cpx-mock-verdict" data-passed={String(verdict.passed)}>
           <h1 className="type-title-large cpx-black">모의고사 결과</h1>
           <p className="type-title-medium cpx-bold" data-testid="cpx-mock-total">{`${verdict.total} / ${verdict.max}점 · 통과 스테이션 ${verdict.stationsPassed} / ${scores.length}`}</p>

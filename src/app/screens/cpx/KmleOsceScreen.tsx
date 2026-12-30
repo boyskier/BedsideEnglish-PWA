@@ -33,7 +33,7 @@ export function KmleOsceScreen({ viewModel: vm, onClose, setBackHandler }: { vie
   if (open != null) return <OsceSkillSheet skill={open} onBack={() => setOpenId(null)} />
 
   return (
-    <div className="cpx-screen cpx-gap-10" data-testid="cpx-osce">
+    <div className="cpx-screen cpx-osce cpx-gap-10" data-testid="cpx-osce">
       <div className="cpx-col">
         <div className="cpx-row cpx-center">
           <IconButton icon="ArrowBack" contentDescription="뒤로" onClick={onClose} />
@@ -46,7 +46,7 @@ export function KmleOsceScreen({ viewModel: vm, onClose, setBackHandler }: { vie
       {skills == null ? <CircularProgressIndicator ariaLabel="불러오는 중" />
         : skills.length === 0 ? <p className="type-body-large">술기 자료가 아직 없어요.</p>
           : [...groupBy(skills, (it) => it.group)].map(([group, rows]) => (
-            <section key={`g_${group}`} className="cpx-col cpx-gap-10" data-group={group}>
+            <section key={`g_${group}`} className="cpx-col cpx-gap-10 cpx-card-group" data-group={group}>
               <h2 className="cpx-group-header type-title-small cpx-bold cpx-primary" data-testid="cpx-osce-group">{group}</h2>
               {rows.map((skill) => (
                 <button key={`osce_${skill.id}`} type="button" className="cpx-card cpx-card--study" onClick={() => setOpenId(skill.id)} data-testid="cpx-osce-skill" data-skill-id={skill.id}>
@@ -106,7 +106,7 @@ export function OsceSkillSheet({ skill, onBack }: { skill: KmleOsceSkill; onBack
   const clockShown = running || finished
 
   return (
-    <div className="cpx-screen cpx-gap-10" data-testid="cpx-osce-sheet" data-skill-id={skill.id}>
+    <div className="cpx-screen cpx-screen--narrow cpx-gap-10" data-testid="cpx-osce-sheet" data-skill-id={skill.id}>
       <div className="cpx-row cpx-center">
         <IconButton icon="ArrowBack" contentDescription="뒤로" onClick={onBack} />
         <div className="cpx-col cpx-grow">

@@ -1,0 +1,13 @@
+/* PWA-ONLY Home Screen tip: same family as the home presentation nudge (primaryContainer α0.72, radius 14). */
+.home-screen-tip {
+  display: flex; flex-direction: column; gap: 4px; padding: 10px 4px 10px 12px; border-radius: 14px;
+  background: color-mix(in srgb, var(--color-primary-container) 72%, transparent); color: var(--color-on-primary-container);
+}
+.home-screen-tip__row { display: flex; align-items: center; gap: 8px; }
+.home-screen-tip__text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.home-screen-tip__title { font-weight: 700; }
+.home-screen-tip__body,
+.home-screen-tip__backup { color: color-mix(in srgb, var(--color-on-primary-container) 80%, transparent); }
+.home-screen-tip__steps { padding: 0 12px 2px 32px; }
+.home-screen-tip__steps ol { margin: 0; padding-inline-start: 18px; display: flex; flex-direction: column; gap: 4px; }
+.home-screen-tip__backup { margin: 8px 0 0; }
